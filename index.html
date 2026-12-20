@@ -1,194 +1,140 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>MOH 8K IPTV</title>
-<script defer src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
-<style>
-*{box-sizing:border-box;margin:0;padding:0}
-html,body{width:100%;height:100%;overflow:hidden;background:#07090d;color:#f8fafc;font-family:system-ui,sans-serif}
-#splash{position:fixed;inset:0;z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#06080c}
-.sp{width:36px;height:36px;border:3px solid #ffffff22;border-top-color:#ea580c;border-radius:50%;animation:r .8s linear infinite}
-@keyframes r{to{transform:rotate(360deg)}}
-.scr{display:none;width:100%;height:100%}.scr.on{display:flex}
-.bar{height:38px;padding:0 10px;background:#0c1017;border-bottom:1px solid #ffffff14;display:flex;align-items:center;gap:8px;direction:ltr}
-.bar button{background:none;border:none;color:#94a3b8;font-size:12px;font-weight:700;cursor:pointer;padding:4px 8px}
-.bar button.act{color:#f59e0b}
-.bar input{width:200px;max-width:35vw;height:25px;border-radius:99px;border:1px solid #ffffff1f;background:#05070a;color:#fff;padding:0 10px;font-size:11px}
-.brand{margin-left:auto;color:#ea580c;font-weight:900;font-size:13px}
-#home{flex-direction:row}
-.nav{width:210px;padding:12px;background:#0c1017;border-left:1px solid #ffffff14;display:flex;flex-direction:column;gap:7px}
-.btn{padding:9px 12px;border-radius:99px;border:1px solid #ffffff1a;background:#151b26;color:#fff;font-size:12px;font-weight:700;text-align:right;cursor:pointer}
-.btn.o,.o{background:linear-gradient(180deg,#ea580c,#7c2d12);border:none;color:#fff}
-.hero{flex:1;padding:20px;display:flex;flex-direction:column;justify-content:space-between}
-.clock{text-align:left;font-size:28px;font-weight:800}
-.m3u{display:flex;gap:8px;max-width:480px;margin-top:10px}
-.m3u input{flex:1;padding:8px 10px;border-radius:8px;border:1px solid #ffffff22;background:#0009;color:#fff;font-size:12px}
-#tv{flex-direction:column}
-.grid3{flex:1;display:grid;grid-template-columns:180px 1fr 1.15fr;direction:ltr;overflow:hidden}
-.col{border-right:1px solid #ffffff14;overflow-y:auto;background:#10141c}
-.row{padding:8px 10px;border-bottom:1px solid #ffffff0d;font-size:11.5px;display:flex;justify-content:space-between;cursor:pointer}
-.row.on{background:#ea580c38;color:#f59e0b;font-weight:700}
-.pcol{display:flex;flex-direction:column;padding:8px;gap:8px;background:#07090d}
-.pbox{flex:1;background:#000;border-radius:6px;overflow:hidden}
-.pbox video{width:100%;height:100%;object-fit:contain}
-.acts{display:flex;gap:6px;overflow-x:auto}
-.acts button{padding:6px 12px;border-radius:99px;border:none;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap}
-#vod{flex-direction:column}
-.vbody{flex:1;display:grid;grid-template-columns:180px 1fr;direction:ltr;overflow:hidden}
-.vgrid{padding:10px;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px;align-content:start}
-.card{background:#10141c;border:1px solid #ffffff14;border-radius:6px;overflow:hidden;cursor:pointer}
-.th{height:125px;display:flex;align-items:center;justify-content:center;background:#182030;color:#ea580c;font-size:24px}
-.card div:last-child{padding:6px;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#set{flex-direction:column;padding:14px;gap:10px;direction:ltr}
-.sgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;overflow-y:auto}
-.sbtn{padding:12px;border-radius:8px;border:none;color:#fff;font-size:11.5px;font-weight:700;text-align:left;cursor:pointer}
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1.0,viewport-fit=cover">
+  <title>MOH 8K IPTV</title>
+  <script defer src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    html,body{width:100%;height:100%;overflow:hidden;background:#080b10;color:#fff;font-family:system-ui,-apple-system,sans-serif}
+
+    #splash{position:fixed;inset:0;z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:#080b10}
+    .sp{width:36px;height:36px;border:3px solid #ffffff2b;border-top-color:#f59e0b;border-radius:50%;animation:r .8s linear infinite}
+    @keyframes r{to{transform:rotate(360deg)}}
+
+    /* إخفاء شريط .bar العلوي كما طلبت */
+    .bar{display:none;height:0;padding:0;overflow:hidden}
+
+    /* شريط تنقل عائم صغير للعودة والتنقل بعد إخفاء .bar */
+    .fab-nav{
+      position:fixed;top:10px;left:10px;z-index:80;
+      display:flex;gap:6px;padding:6px;border-radius:999px;
+      background:#0c1017d9;border:1px solid #ffffff24;backdrop-filter:blur(6px)
+    }
+    .fab-nav button{
+      background:#161d29;color:#e5e7eb;border:1px solid #ffffff1a;
+      border-radius:999px;padding:5px 10px;font-size:12px;cursor:pointer
+    }
+    .fab-nav button.act{background:#ea580c;color:#fff;border-color:#f59e0b}
+
+    .scr{display:none;width:100%;height:100%}
+    .scr.on{display:flex}
+
+    #home{flex-direction:row}
+    .nav{width:210px;padding:12px;background:#0c1017;border-left:1px solid #ffffff14;display:flex;flex-direction:column;gap:8px}
+    .btn{padding:9px 12px;border-radius:99px;border:1px solid #ffffff1f;background:#131924;color:#fff;text-align:right;cursor:pointer}
+    .btn.o{background:linear-gradient(180deg,#ea580c,#c2410c);border-color:#f59e0b}
+    .hero{flex:1;padding:24px;display:flex;flex-direction:column;justify-content:center;gap:14px}
+    .clock{text-align:left;font-size:28px;font-weight:700;color:#f59e0b}
+    .m3u{display:flex;gap:8px;max-width:520px}
+    .m3u input{flex:1;padding:9px 12px;border-radius:8px;border:1px solid #ffffff26;background:#111722;color:#fff}
+
+    #tv{flex-direction:column}
+    .grds3{flex:1;display:grid;grid-template-columns:220px 280px 1fr;min-height:0}
+    .col{border-left:1px solid #ffffff14;overflow-y:auto;background:#0c1017}
+    .row{padding:10px 12px;border-bottom:1px solid #ffffff12;cursor:pointer;display:flex;justify-content:space-between}
+    .row.on{background:#ea580c38;color:#f59e0b;font-weight:700}
+    .pcol{display:flex;flex-direction:column;padding:12px;gap:10px;background:#080b10}
+    .pbox{flex:1;background:#000;border-radius:8px;overflow:hidden;border:1px solid #ffffff1a}
+    .pbox video{width:100%;height:100%;object-fit:contain}
+    .acts{display:flex;gap:8px;flex-wrap:wrap}
+    .acts button{padding:7px 14px;border-radius:99px;border:none;background:#ea580c;color:#fff;cursor:pointer}
+
+    #vod{flex-direction:column}
+    .vbody{flex:1;display:grid;grid-template-columns:220px 1fr;min-height:0}
+    .vgrid{padding:14px;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+    .card{background:#10141c;border:1px solid #ffffff1a;border-radius:8px;overflow:hidden;cursor:pointer}
+    .th{height:125px;display:flex;align-items:center;justify-content:center;background:#161d29;font-size:13px}
+    .card div:last-child{padding:8px;font-size:12px}
+
+    #set{flex-direction:column;padding:18px;gap:12px;overflow-y:auto}
+    .sgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+    .sbtn{padding:12px;border-radius:8px;border:1px solid #ffffff22;background:#131924;color:#fff;cursor:pointer}
+  </style>
 </head>
 <body>
-<div id="splash" onclick="hideSp()"><div style="font-size:28px;font-weight:900">MOH <span style="color:#ea580c">8K</span> IPTV</div><div class="sp"></div></div>
+  <div id="splash" onclick="hideSp()">
+    <div class="sp"></div>
+    <div>MOH 8K IPTV</div>
+  </div>
 
-<section id="home" class="scr on">
-  <aside class="nav">
-    <div style="font-weight:900;text-align:center;padding-bottom:8px;border-bottom:1px solid #ffffff14">MOH <span style="color:#ea580c">8K</span> IPTV</div>
-    <button class="btn o" onclick="goTV('all')">القنوات المباشرة</button>
-    <button class="btn" onclick="goVOD('movies')">الأفلام</button>
-    <button class="btn" onclick="goVOD('series')">المسلسلات</button>
-    <button class="btn" onclick="goTV('favs')">المفضلة</button>
-    <button class="btn" onclick="goSet()">الإعدادات</button>
-  </aside>
-  <main class="hero">
-    <div id="clk" class="clock">--:--</div>
-    <div>
-      <h2 style="font-size:24px">MOH 8K IPTV</h2>
-      <div class="m3u">
-        <input id="m3uUrl" type="url" placeholder="رابط M3U / M3U8...">
-        <button class="o" style="padding:0 14px;border-radius:8px;border:none;font-weight:700" onclick="loadM3U()">تحميل</button>
+  <!-- شريط تنقل عائم لتعويض إخفاء .bar -->
+  <div class="fab-nav" id="fabNav">
+    <button data-s="home" class="act" onclick="go('home')">Home</button>
+    <button data-s="tv" onclick="goTV('all')">Canal</button>
+    <button data-s="vod" onclick="goVOD('movies')">Films</button>
+    <button data-s="vod" onclick="goVOD('series')">Séries</button>
+    <button data-s="set" onclick="go('set')">Paramètres</button>
+  </div>
+
+  <section id="home" class="scr on">
+    <aside class="nav">
+      <div style="font-weight:900;text-align:center;color:#f59e0b">MOH 8K</div>
+      <button class="btn o" onclick="goTV('all')">القنوات المباشرة</button>
+      <button class="btn" onclick="goVOD('movies')">الأفلام</button>
+      <button class="btn" onclick="goVOD('series')">المسلسلات</button>
+      <button class="btn" onclick="goTV('favs')">المفضلة</button>
+      <button class="btn" onclick="go('set')">الإعدادات</button>
+    </aside>
+    <main class="hero">
+      <div id="clk" class="clock">--:--</div>
+      <div>
+        <h2 style="font-size:24px;margin-bottom:8px">MOH 8K IPTV</h2>
+        <div class="m3u">
+          <input id="m3uUrl" type="url" placeholder="ضع رابط M3U / M3U8 هنا...">
+          <button class="btn o" onclick="saveM3U()">حفظ</button>
+        </div>
+      </div>
+    </main>
+  </section>
+
+  <section id="tv" class="scr">
+    <div class="grds3">
+      <div class="col" id="cats"></div>
+      <div class="col" id="chans"></div>
+      <div class="pcol">
+        <div class="pbox">
+          <video id="vid" controls autoplay playsinline></video>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span id="nowTitle">اختر قناة</span>
+          <div class="acts">
+            <button onclick="toggleFS()">Fullscreen</button>
+            <button onclick="toggleFav()">Favoris</button>
+            <button onclick="go('set')">Settings</button>
+          </div>
+        </div>
       </div>
     </div>
-  </main>
-</section>
+  </section>
 
-<section id="tv" class="scr">
-  <div class="bar">
-    <button onclick="goHome()">Home</button>
-    <button class="act" onclick="goTV('all')">Canal</button>
-    <button onclick="goVOD('movies')">Films</button>
-    <button onclick="goVOD('series')">Séries</button>
-    <button onclick="goSet()">Paramètres</button>
-    <input id="qTV" placeholder="Search..." oninput="drawTV()">
-    <div class="brand">MOH 8K</div>
-  </div>
-  <div class="grid3">
-    <div id="gTV" class="col"></div>
-    <div id="cTV" class="col"></div>
-    <div class="pcol">
-      <div class="pbox" onclick="fs()"><video id="vid" controls autoplay playsinline></video></div>
-      <div id="pTitle" style="font-size:12px;font-weight:700">Select channel</div>
-      <div class="acts">
-        <button class="o" onclick="fs()">Fullscreen</button>
-        <button class="o" onclick="fav()">Favoris</button>
-        <button class="o" onclick="goSet()">Settings</button>
-      </div>
+  <section id="vod" class="scr">
+    <div class="vbody">
+      <div class="col" id="vcats"></div>
+      <div class="vgrid" id="vgrid"></div>
     </div>
-  </div>
-</section>
+  </section>
 
-<section id="vod" class="scr">
-  <div class="bar">
-    <button onclick="goHome()">Home</button>
-    <button onclick="goTV('all')">Canal</button>
-    <button id="tM" onclick="goVOD('movies')">Films</button>
-    <button id="tS" onclick="goVOD('series')">Séries</button>
-    <button onclick="goSet()">Paramètres</button>
-    <input id="qVOD" placeholder="Search..." oninput="drawVOD()">
-    <div class="brand">MOH 8K</div>
-  </div>
-  <div class="vbody">
-    <div id="gVOD" class="col"></div>
-    <div id="vGrid" class="vgrid"></div>
-  </div>
-</section>
+  <section id="set" class="scr">
+    <h2>الإعدادات</h2>
+    <div class="sgrid">
+      <button class="sbtn" onclick="loadDemo()">استعادة القائمة التجريبية</button>
+      <button class="sbtn" onclick="toggleFab()">إخفاء/إظهار زر التنقل العائم</button>
+      <button class="sbtn" onclick="clearData()">مسح البيانات المحفوظة</button>
+    </div>
+  </section>
 
-<section id="set" class="scr">
-  <div style="display:flex;justify-content:space-between;align-items:center">
-    <button class="btn" onclick="goHome()">↩ Back</button>
-    <div style="font-weight:700">MOH 8K — Paramètres</div>
-    <span style="width:50px"></span>
-  </div>
-  <div class="sgrid">
-    <button class="sbtn o" onclick="askM3U()">➕ Add M3U</button>
-    <button class="sbtn o" onclick="askM3U()">🔄 Change List</button>
-    <button class="sbtn o" onclick="goTV('all')">📺 Live View</button>
-    <button class="sbtn o" onclick="goVOD('movies')">🎬 Films</button>
-    <button class="sbtn o" onclick="goVOD('series')">🎞 Séries</button>
-    <button class="sbtn o" onclick="clearFav()">🗑 Clear Favs</button>
-    <button class="sbtn o" onclick="fs()">🖥 Fullscreen</button>
-    <button class="sbtn o" onclick="goHome()">🏠 Home</button>
-  </div>
-  <div style="text-align:center;font-size:11px;color:#94a3b8;margin-top:auto">MAC: 1c:d4:9d:e1:23:61 | MOH 8K</div>
-</section>
-
-<script>
-const K_M="moh_m3u",K_F="moh_fav",vid=document.getElementById("vid");
-const DEMO=[
-  {g:"BEIN SPORT",n:"Sports Demo 1",u:"https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8",t:"live"},
-  {g:"FILMS",n:"Big Buck Bunny",u:"https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4",t:"movies"},
-  {g:"SERIES",n:"Elephants Dream",u:"https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4",t:"series"}
-];
-let items=[...DEMO],favs=[],mode="all",vMode="movies",gSel="All",vgSel="All",cur=null,hls=null;
-try{favs=JSON.parse(localStorage.getItem(K_F)||"[]")}catch{}
-function hideSp(){const s=document.getElementById("splash");if(s)s.style.display="none"}
-setTimeout(hideSp,1800);
-function show(id){document.querySelectorAll(".scr").forEach(x=>x.classList.remove("on"));document.getElementById(id).classList.add("on")}
-function goHome(){show("home")}
-function goSet(){show("set")}
-function goTV(m){mode=m;gSel="All";show("tv");drawTVG();drawTV()}
-function goVOD(m){vMode=m;vgSel="All";show("vod");tM.classList.toggle("act",m==="movies");tS.classList.toggle("act",m==="series");drawVODG();drawVOD()}
-function tick(){clk.textContent=new Date().toLocaleTimeString("ar-DZ",{hour:"2-digit",minute:"2-digit"})}
-setInterval(tick,1000);tick();
-const saved=localStorage.getItem(K_M)||"";m3uUrl.value=saved;if(saved)fetchM3U(saved,0);
-function askM3U(){const u=prompt("M3U URL:",localStorage.getItem(K_M)||"");if(u){m3uUrl.value=u.trim();fetchM3U(u.trim(),1)}}
-function loadM3U(){const u=m3uUrl.value.trim();if(u)fetchM3U(u,1)}
-async function fetchM3U(u,open){
-  try{
-    const txt=await (await fetch(u)).text(),lines=txt.split(/\r?\n/),out=[];let n="",g="General";
-    for(const l of lines){const s=l.trim();if(!s)continue;
-      if(s.startsWith("#EXTINF:")){const gm=s.match(/group-title="([^"]+)"/i);g=gm?gm[1]:"General";const c=s.lastIndexOf(",");n=c>-1?s.slice(c+1).trim():"Ch";}
-      else if(!s.startsWith("#")){const low=(g+" "+n).toLowerCase();const t=/serie|série|مسلسل/.test(low)?"series":(/film|movie|vod|أفلام/.test(low)?"movies":"live");out.push({g,n,u:s,t});n="";g="General";}
-    }
-    if(out.length){items=out;localStorage.setItem(K_M,u);if(open)goTV("all");}
-  }catch{if(open)alert("تعذر تحميل القائمة")}
-}
-function tvBase(){return mode==="favs"?favs:items}
-function drawTVG(){
-  const b=tvBase(),m=new Map();b.forEach(x=>m.set(x.g,(m.get(x.g)||0)+1));
-  gTV.innerHTML="";const add=(l,c,k)=>{const d=document.createElement("div");d.className="row"+(gSel===k?" on":"");d.innerHTML=`<span>${l}</span><span>${c}</span>`;d.onclick=()=>{gSel=k;drawTVG();drawTV()};gTV.appendChild(d)};
-  add("All",b.length,"All");for(const[k,c]of m)add(k,c,k);
-}
-function drawTV(){
-  const q=qTV.value.toLowerCase(),list=tvBase().filter(x=>(gSel==="All"||x.g===gSel)&&x.n.toLowerCase().includes(q));
-  cTV.innerHTML="";list.forEach((x,i)=>{const d=document.createElement("div");d.className="row"+(cur?.u===x.u?" on":"");d.innerHTML=`<span>${i+1} ${x.n}</span>`;d.onclick=()=>play(x);cTV.appendChild(d)});
-}
-function drawVODG(){
-  const b=items.filter(x=>x.t===vMode),m=new Map();b.forEach(x=>m.set(x.g,(m.get(x.g)||0)+1));
-  gVOD.innerHTML="";const add=(l,c,k)=>{const d=document.createElement("div");d.className="row"+(vgSel===k?" on":"");d.innerHTML=`<span>${l}</span><span>${c}</span>`;d.onclick=()=>{vgSel=k;drawVODG();drawVOD()};gVOD.appendChild(d)};
-  add("Tout",b.length,"All");for(const[k,c]of m)add(k,c,k);
-}
-function drawVOD(){
-  const q=qVOD.value.toLowerCase(),list=items.filter(x=>x.t===vMode&&(vgSel==="All"||x.g===vgSel)&&x.n.toLowerCase().includes(q));
-  vGrid.innerHTML="";list.forEach(x=>{const d=document.createElement("div");d.className="card";d.innerHTML=`<div class="th">▶</div><div>${x.n}</div>`;d.onclick=()=>{goTV("all");play(x)};vGrid.appendChild(d)});
-}
-function play(x){
-  cur=x;pTitle.textContent=x.n;drawTV();
-  if(hls){hls.destroy();hls=null}
-  if(x.u.includes(".m3u8")&&window.Hls&&Hls.isSupported()){hls=new Hls();hls.loadSource(x.u);hls.attachMedia(vid);hls.on(Hls.Events.MANIFEST_PARSED,()=>vid.play().catch(()=>{}))}
-  else{vid.src=x.u;vid.play().catch(()=>{})}
-}
-function fav(){if(!cur)return;const ex=favs.some(f=>f.u===cur.u);favs=ex?favs.filter(f=>f.u!==cur.u):[...favs,cur];localStorage.setItem(K_F,JSON.stringify(favs))}
-function clearFav(){favs=[];localStorage.setItem(K_F,"[]");alert("تم المسح")}
-function fs(){const b=document.querySelector(".pbox");document.fullscreenElement?document.exitFullscreen().catch(()=>{}):b?.requestFullscreen?.().catch(()=>{})}
-</script>
-</body>
-</html>
+  <script>
+    const DEMO = [
+      {id:'1',name:'1 Sports Demo 1',cat:'BEIN SPORT',type:'tv',url:'
