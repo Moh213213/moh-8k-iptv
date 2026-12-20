@@ -208,4 +208,284 @@
             <h3 style="margin-top:0;">الإعدادات</h3>
             <div class="field">
               <label>رابط Cloudflare Worker</label>
-              <input id="workerUrlInput" type="text" dir="ltr" value="
+              <input id="workerUrlInput" type="text" dir="ltr" value="https://moh-iptv-auth.fcebomer333.workers.dev" />
+            </div>
+            <div class="field">
+              <label>MAC الجهاز</label>
+              <input id="macInput" type="text" dir="ltr" />
+            </div>
+            <button id="saveSettingsBtn" class="btn small" type="button">حفظ الإعدادات</button>
+          </div>
+        </div>
+      </main>
+    </div>
+  </section>
+  <script>
+    (function () {
+      const DEFAULT_WORKER = "https://moh-iptv-auth.fcebomer333.workers.dev";
+      const STORAGE_ACCOUNTS = "moh_iptv_accounts_v1";
+      const STORAGE_ACTIVE_ACC = "moh_iptv_active_acc_v1";
+      const STORAGE_FAVS = "moh_iptv_favs_v1";
+      const STORAGE_MAC = "moh_iptv_mac_v1";
+      const STORAGE_WORKER = "moh_iptv_worker_v1";
+
+      let currentItems = [];
+      let currentSection = "home";
+      let hlsInstance = null;
+
+      function byId(id) { return document.getElementById(id); }
+      function escapeHtml(s) {
+        return String(s || "").replace(/[&<>"']/g, function (c) {
+          return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c];
+        });
+      }
+      function getMac() {
+        let mac = localStorage.getItem(STORAGE_MAC);
+        if (!mac) { mac = "e5:7e:73:b6:ff:dd"; localStorage.setItem(STORAGE_MAC, mac); }
+        return mac;
+      }
+      function getWorkerBase() {
+        return (localStorage.getItem(STORAGE_WORKER) || DEFAULT_WORKER).replace(/\/+$/, "");
+      }
+      function loadAccounts() {
+        try { return JSON.parse(localStorage.getItem(STORAGE_ACCOUNTS) || "[]"); } catch (e) { return []; }
+      }
+      function saveAccounts(list) { localStorage.setItem(STORAGE_ACCOUNTS, JSON.stringify(list)); }
+      function loadFavs() {
+        try { return JSON.parse(localStorage.getItem(STORAGE_FAVS) || "[]"); } catch (e) { return []; }
+      }
+      function saveFavs(list) { localStorage.setItem(STORAGE_FAVS, JSON.stringify(list)); }
+      function setStatus(el, msg, type) {
+        el.textContent = msg;
+        el.className = "status-msg " + (type || "");
+      }
+      function parseM3U(text) {
+        const lines = String(text || "").split(/\r?\n/);
+        const items = [];
+        let pending = null;
+        for (let i = 0; i < lines.length; i++) {
+          const line = lines[i].trim();
+          if (!line) continue;
+          if (line.indexOf("#EXTINF:") === 0) {
+            const groupMatch = line.match(/group-title="([^"]*)"/i);
+            const titlePart = line.split(",").slice(1).join(",").trim();
+            pending = { title: titlePart || "قناة بدون اسم", group: (groupMatch && groupMatch[1]) || "عام", url: "" };
+          } else if (line.charAt(0) !== "#") {
+            if (pending) { pending.url = line; items.push(pending); pending = null; }
+            else if (/^https?:\/\//i.test(line)) { items.push({ title: line.split("/").pop() || "Stream", group: "عام", url: line }); }
+          }
+        }
+        return items;
+      }
+      function classifyItems(items) {
+        const live = [], movies = [], series = [];
+        for (let i = 0; i < items.length; i++) {
+          const item = items[i];
+          const g = (item.group || "").toLowerCase();
+          const u = (item.url || "").toLowerCase();
+          if (u.indexOf("/series/") !== -1 || g.indexOf("series") !== -1 || g.indexOf("مسلسل") !== -1) series.push(item);
+          else if (u.indexOf("/movie/") !== -1 || g.indexOf("vod") !== -1 || g.indexOf("movie") !== -1 || g.indexOf("film") !== -1 || g.indexOf("أفلام") !== -1) movies.push(item);
+          else live.push(item);
+        }
+        return { live: live, movies: movies, series: series };
+      }
+      function renderAccounts() {
+        const accounts = loadAccounts();
+        const activeId = localStorage.getItem(STORAGE_ACTIVE_ACC) || "";
+        const wrap = byId("accountsList");
+        wrap.innerHTML = "";
+        if (!accounts.length) {
+          wrap.innerHTML = '<div style="color:var(--muted);font-size:13px;">لا توجد حسابات M3U محفوظة بعد.</div>';
+          return;
+        }
+        for (let i = 0; i < accounts.length; i++) {
+          const acc = accounts[i];
+          const div = document.createElement("div");
+          div.className = "acc-item " + (acc.id === activeId ? "active" : "");
+          div.innerHTML =
+            '<div><div style="font-weight:700;">' + escapeHtml(acc.label) + '</div><div style="font-size:12px;color:var(--muted);">' + (acc.count || 0) + ' عنصر</div></div>' +
+            '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+            '<button class="btn small" type="button" data-act="use" data-id="' + escapeHtml(acc.id) + '">تفعيل</button>' +
+            '<button class="btn secondary small" type="button" data-act="refresh" data-id="' + escapeHtml(acc.id) + '">تحديث</button>' +
+            '<button class="btn danger small" type="button" data-act="del" data-id="' + escapeHtml(acc.id) + '">حذف</button>' +
+            '</div>';
+          wrap.appendChild(div);
+        }
+      }
+      function upsertAccount(opts) {
+        const items = parseM3U(opts.m3uText);
+        const accounts = loadAccounts();
+        const cleanLabel = (opts.label || "").trim() || ("حساب " + (accounts.length + 1));
+        const record = { id: cleanLabel, label: cleanLabel, sourceUrl: (opts.sourceUrl || "").trim(), m3uText: opts.m3uText, count: items.length, updatedAt: new Date().toISOString() };
+        const idx = accounts.findIndex(function (a) { return a.id === cleanLabel; });
+        if (idx >= 0) accounts[idx] = record; else accounts.push(record);
+        saveAccounts(accounts);
+        localStorage.setItem(STORAGE_ACTIVE_ACC, cleanLabel);
+        currentItems = items;
+        renderAccounts();
+        return items;
+      }
+      async function fetchViaProxy(url) {
+        const proxyUrl = getWorkerBase() + "/proxy?url=" + encodeURIComponent(url.trim());
+        const res = await fetch(proxyUrl);
+        const text = await res.text();
+        if (!res.ok) throw new Error("Proxy " + res.status + ": " + text.slice(0, 120));
+        return text;
+      }
+      function switchSection(section) {
+        currentSection = section;
+        document.querySelectorAll(".tab-btn, .side-btn").forEach(function (b) {
+          b.classList.toggle("active", b.dataset.section === section);
+        });
+        byId("sec-home").classList.toggle("hidden", section !== "home");
+        byId("sec-settings").classList.toggle("hidden", section !== "settings");
+        byId("sec-channels").classList.toggle("hidden", ["live", "movies", "series", "favorites"].indexOf(section) === -1);
+        if (["live", "movies", "series", "favorites"].indexOf(section) !== -1) renderChannelsList();
+      }
+      function renderChannelsList() {
+        const q = (byId("searchInput").value || "").trim().toLowerCase();
+        const favs = loadFavs();
+        const cls = classifyItems(currentItems);
+        let list = currentItems, heading = "القنوات";
+        if (currentSection === "live") { list = cls.live; heading = "القنوات المباشرة"; }
+        else if (currentSection === "movies") { list = cls.movies; heading = "الأفلام"; }
+        else if (currentSection === "series") { list = cls.series; heading = "المسلسلات"; }
+        else if (currentSection === "favorites") { list = currentItems.filter(function (i) { return favs.indexOf(i.url) !== -1; }); heading = "المفضلة"; }
+        if (q) {
+          list = list.filter(function (i) {
+            return (i.title || "").toLowerCase().indexOf(q) !== -1 || (i.group || "").toLowerCase().indexOf(q) !== -1;
+          });
+        }
+        byId("listHeading").textContent = heading;
+        byId("listCount").textContent = list.length + " عنصر";
+        const grid = byId("channelsGrid");
+        grid.innerHTML = "";
+        if (!list.length) { grid.innerHTML = '<div style="color:var(--muted);">لا توجد عناصر لعرضها.</div>'; return; }
+        const slice = list.slice(0, 400);
+        for (let i = 0; i < slice.length; i++) {
+          const item = slice[i];
+          const isFav = favs.indexOf(item.url) !== -1;
+          const card = document.createElement("div");
+          card.className = "ch-card";
+          card.innerHTML =
+            '<div><div class="ch-title">' + escapeHtml(item.title) + '</div><div class="ch-group">' + escapeHtml(item.group) + '</div></div>' +
+            '<div style="display:flex;gap:6px;"><button class="btn small" type="button" data-play="' + escapeHtml(item.url) + '" data-title="' + escapeHtml(item.title) + '">تشغيل</button>' +
+            '<button class="btn secondary small" type="button" data-fav="' + escapeHtml(item.url) + '">' + (isFav ? "★" : "☆") + '</button></div>';
+          grid.appendChild(card);
+        }
+      }
+      function playStream(url, title) {
+        const video = byId("videoPlayer");
+        byId("playerWrap").classList.remove("hidden");
+        byId("nowPlayingTitle").textContent = title || "تشغيل";
+        if (hlsInstance) { hlsInstance.destroy(); hlsInstance = null; }
+        if (window.Hls && window.Hls.isSupported() && url.indexOf(".m3u8") !== -1) {
+          hlsInstance = new window.Hls();
+          hlsInstance.loadSource(url);
+          hlsInstance.attachMedia(video);
+        } else { video.src = url; }
+        video.play().catch(function () {});
+      }
+      function enterApp(msg) {
+        byId("loginView").classList.add("hidden");
+        byId("appView").classList.remove("hidden");
+        byId("macInput").value = getMac();
+        byId("workerUrlInput").value = getWorkerBase();
+        renderAccounts();
+        const activeId = localStorage.getItem(STORAGE_ACTIVE_ACC);
+        const acc = loadAccounts().find(function (a) { return a.id === activeId; });
+        if (acc) { currentItems = parseM3U(acc.m3uText); byId("accountLabelInput").value = acc.label; byId("m3uUrlInput").value = acc.sourceUrl || ""; }
+        setStatus(byId("appStatus"), msg || "", "ok");
+      }
+
+      byId("macDisplay").textContent = getMac();
+      byId("useActivationCheckbox").addEventListener("change", function (e) { byId("activationBox").classList.toggle("hidden", !e.target.checked); });
+      byId("loginBtn").addEventListener("click", async function () {
+        const mac = getMac();
+        if (!byId("useActivationCheckbox").checked) return enterApp("تم الدخول مباشرة.");
+        const code = (byId("codeInput").value || "").trim();
+        setStatus(byId("loginStatus"), "جاري التحقق من الكود عبر الخادم...");
+        try {
+          const res = await fetch(getWorkerBase(), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: code, mac: mac }) });
+          const data = await res.json();
+          if (!res.ok || !data.valid) throw new Error(data.error || "فشل التحقق من الكود");
+          setStatus(byId("loginStatus"), "تم التحقق بنجاح.", "ok");
+          enterApp("تم حفظ بيانات Xtream Codes.");
+        } catch (err) { setStatus(byId("loginStatus"), err.message, "err"); }
+      });
+      byId("skipBtn").addEventListener("click", function () { enterApp("تم الدخول مباشرة."); });
+      byId("fetchSaveBtn").addEventListener("click", async function () {
+        const url = (byId("m3uUrlInput").value || "").trim();
+        const label = (byId("accountLabelInput").value || "").trim();
+        if (!url) return setStatus(byId("appStatus"), "أدخل رابط M3U أولاً.", "err");
+        setStatus(byId("appStatus"), "جاري الجلب عبر البروكسي...");
+        try {
+          const text = await fetchViaProxy(url);
+          byId("m3uRawInput").value = text;
+          const items = upsertAccount({ label: label, sourceUrl: url, m3uText: text });
+          setStatus(byId("appStatus"), "تم جلب وحفظ " + items.length + " عنصر بنجاح.", "ok");
+        } catch (err) { setStatus(byId("appStatus"), "تعذر الجلب: " + err.message, "err"); }
+      });
+      byId("parseSaveBtn").addEventListener("click", function () {
+        const text = (byId("m3uRawInput").value || "").trim();
+        if (!text) return setStatus(byId("appStatus"), "الصق محتوى M3U أولاً.", "err");
+        const items = upsertAccount({ label: byId("accountLabelInput").value, sourceUrl: byId("m3uUrlInput").value, m3uText: text });
+        setStatus(byId("appStatus"), "تم تحليل وحفظ " + items.length + " عنصر.", "ok");
+      });
+      byId("openChannelsBtn").addEventListener("click", function () { switchSection("live"); });
+      byId("accountsList").addEventListener("click", async function (e) {
+        const btn = e.target.closest("button[data-act]");
+        if (!btn) return;
+        const accounts = loadAccounts();
+        const acc = accounts.find(function (a) { return a.id === btn.dataset.id; });
+        if (!acc) return;
+        if (btn.dataset.act === "use") {
+          localStorage.setItem(STORAGE_ACTIVE_ACC, acc.id);
+          currentItems = parseM3U(acc.m3uText);
+          byId("accountLabelInput").value = acc.label;
+          byId("m3uUrlInput").value = acc.sourceUrl || "";
+          renderAccounts();
+          setStatus(byId("appStatus"), "تم تفعيل الحساب: " + acc.label, "ok");
+        } else if (btn.dataset.act === "refresh") {
+          if (!acc.sourceUrl) return setStatus(byId("appStatus"), "لا يوجد رابط محفوظ لهذا الحساب.", "err");
+          setStatus(byId("appStatus"), "جاري تحديث " + acc.label + "...");
+          try {
+            const text = await fetchViaProxy(acc.sourceUrl);
+            upsertAccount({ label: acc.label, sourceUrl: acc.sourceUrl, m3uText: text });
+            setStatus(byId("appStatus"), "تم تحديث " + acc.label + ".", "ok");
+          } catch (err) { setStatus(byId("appStatus"), "فشل التحديث: " + err.message, "err"); }
+        } else if (btn.dataset.act === "del") {
+          const next = accounts.filter(function (a) { return a.id !== acc.id; });
+          saveAccounts(next);
+          if (localStorage.getItem(STORAGE_ACTIVE_ACC) === acc.id) { localStorage.removeItem(STORAGE_ACTIVE_ACC); currentItems = []; }
+          renderAccounts();
+        }
+      });
+      document.querySelectorAll("[data-section]").forEach(function (el) { el.addEventListener("click", function () { switchSection(el.dataset.section); }); });
+      byId("searchInput").addEventListener("input", function () { if (["live", "movies", "series", "favorites"].indexOf(currentSection) !== -1) renderChannelsList(); });
+      byId("channelsGrid").addEventListener("click", function (e) {
+        const playBtn = e.target.closest("button[data-play]");
+        if (playBtn) return playStream(playBtn.dataset.play, playBtn.dataset.title);
+        const favBtn = e.target.closest("button[data-fav]");
+        if (favBtn) {
+          const url = favBtn.dataset.fav, favs = loadFavs(), idx = favs.indexOf(url);
+          if (idx >= 0) favs.splice(idx, 1); else favs.push(url);
+          saveFavs(favs); renderChannelsList();
+        }
+      });
+      byId("closePlayerBtn").addEventListener("click", function () {
+        const video = byId("videoPlayer"); video.pause();
+        if (hlsInstance) { hlsInstance.destroy(); hlsInstance = null; }
+        byId("playerWrap").classList.add("hidden");
+      });
+      byId("saveSettingsBtn").addEventListener("click", function () {
+        localStorage.setItem(STORAGE_WORKER, (byId("workerUrlInput").value || DEFAULT_WORKER).trim());
+        localStorage.setItem(STORAGE_MAC, (byId("macInput").value || getMac()).trim());
+        byId("macDisplay").textContent = getMac();
+        setStatus(byId("appStatus"), "تم حفظ الإعدادات.", "ok");
+      });
+      byId("logoutBtn").addEventListener("click", function () { byId("appView").classList.add("hidden"); byId("loginView").classList.remove("hidden"); });
+    })();
+  </script>
+</body>
+</html>
