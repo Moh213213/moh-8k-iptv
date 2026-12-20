@@ -1,9 +1,0 @@
-{
-  "MOH-DEMO-2026": {
-    "host": "https://example-server.com:8080",
-    "username": "demo_user",
-    "password": "demo_password",
-    "active": true,
-    "expires": "2027-12-31"
-  }
-}
