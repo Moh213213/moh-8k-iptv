@@ -10,6 +10,57 @@
 
     .bar{display:none;height:0;padding:0;overflow:hidden}
 
+    /* شاشة الدخول المستوحاة من Max Tv Pro */
+    #loginScr{
+      position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;
+      background:
+        radial-gradient(circle at 15% 25%, rgba(220,38,38,.28), transparent 42%),
+        radial-gradient(circle at 85% 85%, rgba(185,28,28,.45), transparent 55%),
+        linear-gradient(135deg,#070506 0%,#1d0708 52%,#3b090b 100%);
+      padding:16px;
+    }
+    #loginScr.hide{display:none}
+    .lg-badge{
+      position:fixed;top:16px;right:18px;width:66px;height:66px;border-radius:50%;
+      background:rgba(12,12,14,.85);border:2px solid #ef4444;
+      display:flex;flex-direction:column;align-items:center;justify-content:center;
+      box-shadow:0 8px 24px rgba(0,0,0,.55)
+    }
+    .lg-badge strong{font-size:15px;font-weight:900;color:#fff;letter-spacing:.5px}
+    .lg-badge span{font-size:9px;color:#f59e0b}
+    .lg-card{
+      width:100%;max-width:390px;padding:24px 22px;border-radius:16px;
+      background:linear-gradient(180deg,rgba(45,10,12,.92),rgba(16,10,12,.95));
+      border:1px solid rgba(255,255,255,.16);box-shadow:0 20px 50px rgba(0,0,0,.65);
+      display:flex;flex-direction:column;gap:12px;text-align:center
+    }
+    .lg-card h2{font-size:18px;font-weight:700;color:#f8fafc}
+    .lg-card .sub{font-size:13px;color:#e2e8f0;margin-top:-6px}
+    .lg-field{
+      display:flex;align-items:center;gap:8px;background:#fff;color:#111827;
+      border-radius:8px;padding:0 12px;height:42px
+    }
+    .lg-field input{
+      flex:1;border:none;outline:none;background:transparent;color:#111827;font-size:13px;text-align:left
+    }
+    .lg-check{
+      display:flex;align-items:center;gap:8px;font-size:13px;color:#f1f5f9;cursor:pointer;user-select:none
+    }
+    .lg-check input{width:16px;height:16px;accent-color:#ef4444}
+    .lg-code{display:none}
+    .lg-code.on{display:flex}
+    .lg-btn{
+      height:42px;border-radius:8px;border:1px solid rgba(255,255,255,.22);
+      background:#14161a;color:#fff;font-size:14px;font-weight:700;cursor:pointer
+    }
+    .lg-btn.primary{background:linear-gradient(180deg,#dc2626,#991b1b);border-color:#fca5a5}
+    .lg-skip{
+      height:36px;border-radius:8px;border:1px solid rgba(255,255,255,.18);
+      background:transparent;color:#e2e8f0;font-size:12px;cursor:pointer
+    }
+    .lg-mac{font-size:12px;color:#cbd5e1;letter-spacing:1.2px;font-family:monospace;margin-top:2px}
+    .lg-msg{font-size:12px;color:#fca5a5;min-height:16px}
+
     .top-nav{
       height:44px;padding:0 12px;background:#0c1017;border-bottom:1px solid #ffffff16;
       display:flex;align-items:center;gap:8px;flex-shrink:0
@@ -27,7 +78,7 @@
     .scr.on{display:flex}
 
     #home{flex-direction:row}
-    .nav{width:210px;padding:12px;background:#0c1017;border-left:1px solid #ffffff14;display:flex;flex-direction:column;gap:8px}
+    .nav{width:210px;padding:12px;background:#0c1017;border-left:1px solid #ffffff14;display:flex;flex-direction:column;gap:8px;flex-shrink:0}
     .btn{padding:9px 12px;border-radius:99px;border:1px solid #ffffff1f;background:#131924;color:#fff;text-align:right;cursor:pointer;font-size:13px}
     .btn.o{background:linear-gradient(180deg,#ea580c,#c2410c);border-color:#f59e0b}
     .hero{flex:1;padding:18px 22px;display:flex;flex-direction:column;gap:14px;overflow-y:auto}
@@ -36,10 +87,12 @@
     .box h3{font-size:14px;color:#f59e0b}
     .m3u,.xt-grid{display:flex;gap:8px;flex-wrap:wrap}
     .xt-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr))}
-    .m3u input,.xt-grid input,textarea{
+    .m3u input,.xt-grid input,.proxy-row input,textarea{
       flex:1;min-width:160px;padding:9px 12px;border-radius:8px;border:1px solid #ffffff26;
       background:#111722;color:#fff;font-size:12px
     }
+    .proxy-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+    .hint{font-size:11px;color:#94a3b8}
     textarea{width:100%;min-height:85px}
     .status{font-size:12px;color:#f59e0b;min-height:18px}
 
@@ -67,6 +120,41 @@
   </style>
 </head>
 <body>
+  <div id="loginScr">
+    <div class="lg-badge">
+      <strong>MOH</strong>
+      <span>8K PRO</span>
+    </div>
+    <div class="lg-card">
+      <h2>Enter Your Playlist Details</h2>
+      <div class="sub">MOH 8K IPTV</div>
+
+      <div class="lg-field">
+        <span>👤</span>
+        <input id="lgUser" type="text" placeholder="Add your username" autocomplete="username">
+      </div>
+      <div class="lg-field">
+        <span>🔒</span>
+        <input id="lgPass" type="password" placeholder="Add your password" autocomplete="current-password">
+      </div>
+
+      <label class="lg-check">
+        <input id="lgActCheck" type="checkbox" onchange="toggleActCode()">
+        <span>Activation code</span>
+      </label>
+
+      <div class="lg-field lg-code" id="lgActBox">
+        <span>🔑</span>
+        <input id="lgActCode" type="text" placeholder="Enter activation code">
+      </div>
+
+      <button class="lg-btn primary" onclick="submitLogin()">Login</button>
+      <button class="lg-skip" onclick="skipLogin()">تخطي (الدخول مباشرة)</button>
+      <div class="lg-msg" id="lgMsg"></div>
+      <div class="lg-mac" id="devMac">d8:58:df:e7:6c:8a</div>
+    </div>
+  </div>
+
   <div class="app">
     <header class="top-nav">
       <button id="t-home" class="act" onclick="go('home')">Home</button>
@@ -96,9 +184,13 @@
         <div class="box">
           <h3>Xtream Codes</h3>
           <div class="xt-grid">
-            <input id="xtHost" type="url" placeholder="Host (مثال: http://server:8080)">
+            <input id="xtHost" type="url" placeholder="Host (مثال: https://server:8080)">
             <input id="xtUser" type="text" placeholder="Username">
             <input id="xtPass" type="password" placeholder="Password">
+          </div>
+          <div class="proxy-row">
+            <input id="xtProxy" type="url" placeholder="بروكسي CORS اختياري (مثال: https://corsproxy.io/?)">
+            <span class="hint">اتركه فارغاً للاتصال المباشر</span>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
             <button class="btn o" onclick="loginXtream()">اتصال وجلب القائمة</button>
@@ -152,6 +244,7 @@
     <section id="set" class="scr">
       <h2>الإعدادات</h2>
       <div class="sgrid">
+        <button class="sbtn" onclick="openLogin()">إظهار شاشة الدخول</button>
         <button class="sbtn" onclick="loadDemo()">استعادة القائمة التجريبية</button>
         <button class="sbtn" onclick="clearData()">مسح البيانات المحفوظة</button>
       </div>
@@ -175,6 +268,61 @@
       try{ localStorage.setItem(k, JSON.stringify(v)); }catch(_){}
     }
 
+    function getOrCreateMac(){
+      let mac = '';
+      try{ mac = localStorage.getItem('moh_mac') || ''; }catch(_){}
+      if(!mac){
+        const hex = () => Math.floor(Math.random()*256).toString(16).padStart(2,'0');
+        mac = `${hex()}:${hex()}:${hex()}:${hex()}:${hex()}:${hex()}`;
+        try{ localStorage.setItem('moh_mac', mac); }catch(_){}
+      }
+      return mac;
+    }
+
+    function toggleActCode(){
+      const on = document.getElementById('lgActCheck').checked;
+      document.getElementById('lgActBox').classList.toggle('on', on);
+    }
+
+    function openLogin(){
+      document.getElementById('loginScr').classList.remove('hide');
+      document.getElementById('lgMsg').textContent = '';
+    }
+
+    function skipLogin(){
+      safeSet('moh_login_skipped', true);
+      document.getElementById('loginScr').classList.add('hide');
+    }
+
+    async function submitLogin(){
+      const u = (document.getElementById('lgUser').value || '').trim();
+      const p = (document.getElementById('lgPass').value || '').trim();
+      const useAct = document.getElementById('lgActCheck').checked;
+      const code = (document.getElementById('lgActCode').value || '').trim();
+      const msg = document.getElementById('lgMsg');
+
+      if(useAct && code){
+        safeSet('moh_act_code', code);
+        msg.textContent = 'تم حفظ كود التفعيل محلياً. أدخل Host في Home للاتصال بـ Xtream أو اضغط تخطي.';
+        return;
+      }
+      if(!u || !p){
+        msg.textContent = 'أدخل Username و Password أو اضغط تخطي.';
+        return;
+      }
+      document.getElementById('xtUser').value = u;
+      document.getElementById('xtPass').value = p;
+      saveXtreamOnly();
+      if(!(document.getElementById('xtHost').value || '').trim()){
+        document.getElementById('loginScr').classList.add('hide');
+        go('home');
+        setStatus('تم نقل اسم المستخدم وكلمة المرور؛ أدخل Host ثم اضغط اتصال وجلب القائمة.');
+        return;
+      }
+      document.getElementById('loginScr').classList.add('hide');
+      await loginXtream();
+    }
+
     let items = safeGet('moh_items', DEMO);
     let favs  = safeGet('moh_favs', []);
     let curCat = 'all', curVOD = 'movies', curItem = null, hls = null;
@@ -189,18 +337,27 @@
       if(host && !/^https?:\/\//i.test(host)) host = 'http://' + host;
       const user = (document.getElementById('xtUser').value || '').trim();
       const pass = (document.getElementById('xtPass').value || '').trim();
-      return { host, user, pass };
+      const proxy = (document.getElementById('xtProxy').value || '').trim();
+      return { host, user, pass, proxy };
+    }
+
+    function buildProxiedUrl(targetUrl, proxy){
+      if(!proxy) return targetUrl;
+      if(proxy.includes('{url}')) return proxy.replace('{url}', encodeURIComponent(targetUrl));
+      if(proxy.endsWith('?') || proxy.endsWith('=')) return proxy + encodeURIComponent(targetUrl);
+      return proxy.replace(/\/+$/,'') + '/' + targetUrl;
     }
 
     function saveXtreamOnly(){
       const xt = getXtreamInputs();
-      if(!xt.host || !xt.user || !xt.pass){ setStatus('أدخل Host و Username و Password أولاً.'); return; }
+      if(!xt.host && (!xt.user || !xt.pass)){ setStatus('أدخل بيانات Xtream Codes أولاً.'); return; }
       safeSet('moh_xtream', xt);
       setStatus('تم حفظ بيانات Xtream Codes.');
     }
 
-    async function fetchJsonSafe(url){
-      const res = await fetch(url, {cache:'no-store'});
+    async function fetchJsonSafe(url, proxy){
+      const finalUrl = buildProxiedUrl(url, proxy);
+      const res = await fetch(finalUrl, {cache:'no-store'});
       if(!res.ok) throw new Error('HTTP ' + res.status);
       return res.json();
     }
@@ -208,24 +365,27 @@
     async function loginXtream(){
       const xt = getXtreamInputs();
       if(!xt.host || !xt.user || !xt.pass){ setStatus('أدخل Host و Username و Password أولاً.'); return; }
+      if(location.protocol === 'https:' && xt.host.startsWith('http://') && !xt.proxy){
+        setStatus('تحذير: السيرفر HTTP على صفحة HTTPS. أضف بروكسي CORS أو استخدم سيرفر HTTPS.');
+      }
       safeSet('moh_xtream', xt);
       setStatus('جاري الاتصال بسيرفر Xtream Codes...');
 
       const base = `${xt.host}/player_api.php?username=${encodeURIComponent(xt.user)}&password=${encodeURIComponent(xt.pass)}`;
       try{
-        const auth = await fetchJsonSafe(base);
+        const auth = await fetchJsonSafe(base, xt.proxy);
         if(auth?.user_info && auth.user_info.auth === 0){
           setStatus('بيانات الدخول غير صحيحة.');
           return;
         }
 
         const [liveCats, vodCats, serCats, liveList, vodList, serList] = await Promise.all([
-          fetchJsonSafe(`${base}&action=get_live_categories`).catch(()=>[]),
-          fetchJsonSafe(`${base}&action=get_vod_categories`).catch(()=>[]),
-          fetchJsonSafe(`${base}&action=get_series_categories`).catch(()=>[]),
-          fetchJsonSafe(`${base}&action=get_live_streams`).catch(()=>[]),
-          fetchJsonSafe(`${base}&action=get_vod_streams`).catch(()=>[]),
-          fetchJsonSafe(`${base}&action=get_series`).catch(()=>[])
+          fetchJsonSafe(`${base}&action=get_live_categories`, xt.proxy).catch(()=>[]),
+          fetchJsonSafe(`${base}&action=get_vod_categories`, xt.proxy).catch(()=>[]),
+          fetchJsonSafe(`${base}&action=get_series_categories`, xt.proxy).catch(()=>[]),
+          fetchJsonSafe(`${base}&action=get_live_streams`, xt.proxy).catch(()=>[]),
+          fetchJsonSafe(`${base}&action=get_vod_streams`, xt.proxy).catch(()=>[]),
+          fetchJsonSafe(`${base}&action=get_series`, xt.proxy).catch(()=>[])
         ]);
 
         const mapCats = arr => Object.fromEntries((Array.isArray(arr)?arr:[]).map(c=>[String(c.category_id), c.category_name]));
@@ -280,7 +440,7 @@
         }
         applyImportedItems(merged, `Xtream (${idx - 1})`);
       }catch(_){
-        setStatus('تعذر الاتصال بـ Xtream API (قد يكون بسبب CORS أو HTTP على صفحة HTTPS). جرّب رابط M3U أو اللصق المباشر.');
+        setStatus('تعذر الاتصال بـ Xtream API (تحقق من البيانات، أو أضف بروكسي CORS، أو استخدم M3U).');
       }
     }
 
@@ -464,13 +624,20 @@
     }, 1000);
 
     try{
+      document.getElementById('devMac').textContent = getOrCreateMac();
       document.getElementById('m3uUrl').value = localStorage.getItem('moh_m3u') || '';
       const xt = safeGet('moh_xtream', null);
       if(xt){
         document.getElementById('xtHost').value = xt.host || '';
         document.getElementById('xtUser').value = xt.user || '';
         document.getElementById('xtPass').value = xt.pass || '';
+        document.getElementById('xtProxy').value = xt.proxy || '';
+        document.getElementById('lgUser').value = xt.user || '';
+        document.getElementById('lgPass').value = xt.pass || '';
       }
+      const code = localStorage.getItem('moh_act_code') || '';
+      if(code) document.getElementById('lgActCode').value = code;
+      if(safeGet('moh_login_skipped', false)) document.getElementById('loginScr').classList.add('hide');
     }catch(_){}
     renderTV();
     updateStats();
