@@ -30,11 +30,17 @@
     .nav{width:210px;padding:12px;background:#0c1017;border-left:1px solid #ffffff14;display:flex;flex-direction:column;gap:8px}
     .btn{padding:9px 12px;border-radius:99px;border:1px solid #ffffff1f;background:#131924;color:#fff;text-align:right;cursor:pointer;font-size:13px}
     .btn.o{background:linear-gradient(180deg,#ea580c,#c2410c);border-color:#f59e0b}
-    .hero{flex:1;padding:22px;display:flex;flex-direction:column;justify-content:center;gap:14px;overflow-y:auto}
-    .clock{text-align:left;font-size:28px;font-weight:700;color:#f59e0b}
-    .m3u{display:flex;gap:8px;max-width:620px;flex-wrap:wrap}
-    .m3u input{flex:1;min-width:220px;padding:9px 12px;border-radius:8px;border:1px solid #ffffff26;background:#111722;color:#fff}
-    textarea{width:100%;max-width:620px;min-height:95px;padding:10px;border-radius:8px;border:1px solid #ffffff26;background:#111722;color:#fff;font-size:12px}
+    .hero{flex:1;padding:18px 22px;display:flex;flex-direction:column;gap:14px;overflow-y:auto}
+    .clock{text-align:left;font-size:26px;font-weight:700;color:#f59e0b}
+    .box{max-width:660px;background:#0c1017;border:1px solid #ffffff18;border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:8px}
+    .box h3{font-size:14px;color:#f59e0b}
+    .m3u,.xt-grid{display:flex;gap:8px;flex-wrap:wrap}
+    .xt-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr))}
+    .m3u input,.xt-grid input,textarea{
+      flex:1;min-width:160px;padding:9px 12px;border-radius:8px;border:1px solid #ffffff26;
+      background:#111722;color:#fff;font-size:12px
+    }
+    textarea{width:100%;min-height:85px}
     .status{font-size:12px;color:#f59e0b;min-height:18px}
 
     #tv{flex-direction:column}
@@ -82,23 +88,39 @@
         <button class="btn" onclick="go('set')">الإعدادات</button>
       </aside>
       <main class="hero">
-        <div id="clk" class="clock">--:--</div>
-        <div>
-          <h2 style="font-size:24px;margin-bottom:8px">MOH 8K IPTV</h2>
+        <div style="display:flex;justify-content:space-between;align-items:center;max-width:660px">
+          <h2 style="font-size:22px">MOH 8K IPTV</h2>
+          <div id="clk" class="clock">--:--</div>
+        </div>
+
+        <div class="box">
+          <h3>Xtream Codes</h3>
+          <div class="xt-grid">
+            <input id="xtHost" type="url" placeholder="Host (مثال: http://server:8080)">
+            <input id="xtUser" type="text" placeholder="Username">
+            <input id="xtPass" type="password" placeholder="Password">
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn o" onclick="loginXtream()">اتصال وجلب القائمة</button>
+            <button class="btn" onclick="saveXtreamOnly()">حفظ بيانات الحساب</button>
+          </div>
+        </div>
+
+        <div class="box">
+          <h3>رابط M3U / M3U8</h3>
           <div class="m3u">
             <input id="m3uUrl" type="url" placeholder="ضع رابط M3U / M3U8 هنا...">
             <button class="btn o" onclick="fetchAndImportM3U()">جلب وحفظ</button>
           </div>
-          <div class="status" id="m3uStatus"></div>
-        </div>
-        <div style="display:flex;flex-direction:column;gap:8px;max-width:620px">
-          <label style="font-size:12px;color:#cbd5e1">أو الصق محتوى M3U مباشرة (مفيد إذا حجب المزود الجلب التلقائي):</label>
+          <label style="font-size:12px;color:#cbd5e1">أو الصق محتوى M3U مباشرة:</label>
           <textarea id="m3uRaw" placeholder="#EXTM3U&#10;#EXTINF:-1 group-title=&quot;BEIN SPORT&quot;,beIN Sports 1&#10;https://example.com/stream.m3u8"></textarea>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
             <button class="btn o" onclick="importRawM3U()">تحليل وحفظ القائمة</button>
             <button class="btn" onclick="goTV('all')">فتح القنوات</button>
           </div>
         </div>
+
+        <div class="status" id="m3uStatus"></div>
       </main>
     </section>
 
@@ -162,6 +184,106 @@
       if(el) el.textContent = msg || '';
     }
 
+    function getXtreamInputs(){
+      let host = (document.getElementById('xtHost').value || '').trim().replace(/\/+$/,'');
+      if(host && !/^https?:\/\//i.test(host)) host = 'http://' + host;
+      const user = (document.getElementById('xtUser').value || '').trim();
+      const pass = (document.getElementById('xtPass').value || '').trim();
+      return { host, user, pass };
+    }
+
+    function saveXtreamOnly(){
+      const xt = getXtreamInputs();
+      if(!xt.host || !xt.user || !xt.pass){ setStatus('أدخل Host و Username و Password أولاً.'); return; }
+      safeSet('moh_xtream', xt);
+      setStatus('تم حفظ بيانات Xtream Codes.');
+    }
+
+    async function fetchJsonSafe(url){
+      const res = await fetch(url, {cache:'no-store'});
+      if(!res.ok) throw new Error('HTTP ' + res.status);
+      return res.json();
+    }
+
+    async function loginXtream(){
+      const xt = getXtreamInputs();
+      if(!xt.host || !xt.user || !xt.pass){ setStatus('أدخل Host و Username و Password أولاً.'); return; }
+      safeSet('moh_xtream', xt);
+      setStatus('جاري الاتصال بسيرفر Xtream Codes...');
+
+      const base = `${xt.host}/player_api.php?username=${encodeURIComponent(xt.user)}&password=${encodeURIComponent(xt.pass)}`;
+      try{
+        const auth = await fetchJsonSafe(base);
+        if(auth?.user_info && auth.user_info.auth === 0){
+          setStatus('بيانات الدخول غير صحيحة.');
+          return;
+        }
+
+        const [liveCats, vodCats, serCats, liveList, vodList, serList] = await Promise.all([
+          fetchJsonSafe(`${base}&action=get_live_categories`).catch(()=>[]),
+          fetchJsonSafe(`${base}&action=get_vod_categories`).catch(()=>[]),
+          fetchJsonSafe(`${base}&action=get_series_categories`).catch(()=>[]),
+          fetchJsonSafe(`${base}&action=get_live_streams`).catch(()=>[]),
+          fetchJsonSafe(`${base}&action=get_vod_streams`).catch(()=>[]),
+          fetchJsonSafe(`${base}&action=get_series`).catch(()=>[])
+        ]);
+
+        const mapCats = arr => Object.fromEntries((Array.isArray(arr)?arr:[]).map(c=>[String(c.category_id), c.category_name]));
+        const lMap = mapCats(liveCats), vMap = mapCats(vodCats), sMap = mapCats(serCats);
+
+        const merged = [];
+        let idx = 1;
+
+        (Array.isArray(liveList)?liveList:[]).forEach(ch=>{
+          const id = ch.stream_id;
+          if(!id) return;
+          merged.push({
+            id: `xt_tv_${id}`,
+            name: ch.name || `Live ${id}`,
+            cat: lMap[String(ch.category_id)] || 'LIVE TV',
+            type: 'tv',
+            url: `${xt.host}/live/${encodeURIComponent(xt.user)}/${encodeURIComponent(xt.pass)}/${id}.m3u8`
+          });
+          idx++;
+        });
+
+        (Array.isArray(vodList)?vodList:[]).forEach(m=>{
+          const id = m.stream_id;
+          if(!id) return;
+          const ext = m.container_extension || 'mp4';
+          merged.push({
+            id: `xt_m_${id}`,
+            name: m.name || `Movie ${id}`,
+            cat: vMap[String(m.category_id)] || 'FILMS',
+            type: 'movies',
+            url: `${xt.host}/movie/${encodeURIComponent(xt.user)}/${encodeURIComponent(xt.pass)}/${id}.${ext}`
+          });
+          idx++;
+        });
+
+        (Array.isArray(serList)?serList:[]).forEach(s=>{
+          const id = s.series_id;
+          if(!id) return;
+          merged.push({
+            id: `xt_s_${id}`,
+            name: s.name || `Series ${id}`,
+            cat: sMap[String(s.category_id)] || 'SERIES',
+            type: 'series',
+            url: `${xt.host}/series/${encodeURIComponent(xt.user)}/${encodeURIComponent(xt.pass)}/${id}.mp4`
+          });
+          idx++;
+        });
+
+        if(!merged.length){
+          setStatus('تم الاتصال لكن لم يتم العثور على عناصر.');
+          return;
+        }
+        applyImportedItems(merged, `Xtream (${idx - 1})`);
+      }catch(_){
+        setStatus('تعذر الاتصال بـ Xtream API (قد يكون بسبب CORS أو HTTP على صفحة HTTPS). جرّب رابط M3U أو اللصق المباشر.');
+      }
+    }
+
     function detectType(cat, name, url){
       const s = `${cat} ${name} ${url}`.toLowerCase();
       if(/series|séries|show|s0\d|e0\d|episode|مسلسل/.test(s)) return 'series';
@@ -199,7 +321,7 @@
 
     function applyImportedItems(list, sourceLabel){
       if(!list.length){
-        setStatus('لم يتم العثور على روابط صالحة داخل M3U.');
+        setStatus('لم يتم العثور على روابط صالحة.');
         return;
       }
       items = list;
@@ -225,7 +347,7 @@
         const text = await res.text();
         document.getElementById('m3uRaw').value = text;
         applyImportedItems(parseM3U(text), 'رابط مباشر');
-      }catch(err){
+      }catch(_){
         setStatus('تعذر الجلب المباشر (غالبًا بسبب CORS). الصق محتوى M3U بالأسفل ثم اضغط تحليل وحفظ.');
       }
     }
@@ -341,7 +463,15 @@
       if(clk) clk.textContent = d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
     }, 1000);
 
-    try{ document.getElementById('m3uUrl').value = localStorage.getItem('moh_m3u') || ''; }catch(_){}
+    try{
+      document.getElementById('m3uUrl').value = localStorage.getItem('moh_m3u') || '';
+      const xt = safeGet('moh_xtream', null);
+      if(xt){
+        document.getElementById('xtHost').value = xt.host || '';
+        document.getElementById('xtUser').value = xt.user || '';
+        document.getElementById('xtPass').value = xt.pass || '';
+      }
+    }catch(_){}
     renderTV();
     updateStats();
   </script>
