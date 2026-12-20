@@ -13,10 +13,8 @@
     .sp{width:36px;height:36px;border:3px solid #ffffff2b;border-top-color:#f59e0b;border-radius:50%;animation:r .8s linear infinite}
     @keyframes r{to{transform:rotate(360deg)}}
 
-    /* إخفاء شريط .bar العلوي كما طلبت */
     .bar{display:none;height:0;padding:0;overflow:hidden}
 
-    /* شريط تنقل عائم صغير للعودة والتنقل بعد إخفاء .bar */
     .fab-nav{
       position:fixed;top:10px;left:10px;z-index:80;
       display:flex;gap:6px;padding:6px;border-radius:999px;
@@ -60,81 +58,4 @@
 
     #set{flex-direction:column;padding:18px;gap:12px;overflow-y:auto}
     .sgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
-    .sbtn{padding:12px;border-radius:8px;border:1px solid #ffffff22;background:#131924;color:#fff;cursor:pointer}
-  </style>
-</head>
-<body>
-  <div id="splash" onclick="hideSp()">
-    <div class="sp"></div>
-    <div>MOH 8K IPTV</div>
-  </div>
-
-  <!-- شريط تنقل عائم لتعويض إخفاء .bar -->
-  <div class="fab-nav" id="fabNav">
-    <button data-s="home" class="act" onclick="go('home')">Home</button>
-    <button data-s="tv" onclick="goTV('all')">Canal</button>
-    <button data-s="vod" onclick="goVOD('movies')">Films</button>
-    <button data-s="vod" onclick="goVOD('series')">Séries</button>
-    <button data-s="set" onclick="go('set')">Paramètres</button>
-  </div>
-
-  <section id="home" class="scr on">
-    <aside class="nav">
-      <div style="font-weight:900;text-align:center;color:#f59e0b">MOH 8K</div>
-      <button class="btn o" onclick="goTV('all')">القنوات المباشرة</button>
-      <button class="btn" onclick="goVOD('movies')">الأفلام</button>
-      <button class="btn" onclick="goVOD('series')">المسلسلات</button>
-      <button class="btn" onclick="goTV('favs')">المفضلة</button>
-      <button class="btn" onclick="go('set')">الإعدادات</button>
-    </aside>
-    <main class="hero">
-      <div id="clk" class="clock">--:--</div>
-      <div>
-        <h2 style="font-size:24px;margin-bottom:8px">MOH 8K IPTV</h2>
-        <div class="m3u">
-          <input id="m3uUrl" type="url" placeholder="ضع رابط M3U / M3U8 هنا...">
-          <button class="btn o" onclick="saveM3U()">حفظ</button>
-        </div>
-      </div>
-    </main>
-  </section>
-
-  <section id="tv" class="scr">
-    <div class="grds3">
-      <div class="col" id="cats"></div>
-      <div class="col" id="chans"></div>
-      <div class="pcol">
-        <div class="pbox">
-          <video id="vid" controls autoplay playsinline></video>
-        </div>
-        <div style="display:flex;justify-content:space-between;align-items:center">
-          <span id="nowTitle">اختر قناة</span>
-          <div class="acts">
-            <button onclick="toggleFS()">Fullscreen</button>
-            <button onclick="toggleFav()">Favoris</button>
-            <button onclick="go('set')">Settings</button>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section id="vod" class="scr">
-    <div class="vbody">
-      <div class="col" id="vcats"></div>
-      <div class="vgrid" id="vgrid"></div>
-    </div>
-  </section>
-
-  <section id="set" class="scr">
-    <h2>الإعدادات</h2>
-    <div class="sgrid">
-      <button class="sbtn" onclick="loadDemo()">استعادة القائمة التجريبية</button>
-      <button class="sbtn" onclick="toggleFab()">إخفاء/إظهار زر التنقل العائم</button>
-      <button class="sbtn" onclick="clearData()">مسح البيانات المحفوظة</button>
-    </div>
-  </section>
-
-  <script>
-    const DEMO = [
-      {id:'1',name:'1 Sports Demo 1',cat:'BEIN SPORT',type:'tv',url:'
+    .sbtn
