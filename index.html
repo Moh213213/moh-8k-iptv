@@ -68,7 +68,7 @@
     .btn.secondary { background: var(--panel-2); border: 1px solid var(--border); }
     .btn.danger { background: #7f1d1d; }
     .btn.small { width: auto; padding: 7px 12px; font-size: 13px; }
-    .status-msg { margin-top: 12px; font-size: 13px; min-height: 20px; color: var(--muted); }
+    .status-msg { margin-top: 12px; font-size: 13px; min-height: 20px; color: var(--muted); white-space: pre-wrap; word-break: break-word; }
     .status-msg.ok { color: #4ade80; }
     .status-msg.err { color: #f87171; }
     .mac-box { margin-top: 14px; text-align: center; font-family: monospace; color: var(--muted); font-size: 13px; }
@@ -177,7 +177,7 @@
               <button id="fetchSaveBtn" class="btn small" type="button" style="flex:0 0 auto;">جلب وحفظ</button>
             </div>
             <div class="field">
-              <label>أو الصق محتوى M3U مباشرة:</label>
+              <label>محتوى M3U (يُملأ تلقائياً بعد الجلب أو يمكنك لصق نص يبدأ بـ #EXTM3U):</label>
               <textarea id="m3uRawInput" placeholder='#EXTM3U&#10;#EXTINF:-1 group-title="BEIN SPORT",beIN Sports 1&#10;https://example.com/stream.m3u8'></textarea>
             </div>
             <div class="row">
@@ -220,6 +220,7 @@
       </main>
     </div>
   </section>
+
   <script>
     (function () {
       const DEFAULT_WORKER = "https://moh-iptv-auth.fcebomer333.workers.dev";
@@ -272,7 +273,9 @@
             pending = { title: titlePart || "قناة بدون اسم", group: (groupMatch && groupMatch[1]) || "عام", url: "" };
           } else if (line.charAt(0) !== "#") {
             if (pending) { pending.url = line; items.push(pending); pending = null; }
-            else if (/^https?:\/\//i.test(line)) { items.push({ title: line.split("/").pop() || "Stream", group: "عام", url: line }); }
+            else if (/^https?:\/\//i.test(line) && line.indexOf("/get.php?") === -1) {
+              items.push({ title: line.split("/").pop() || "Stream", group: "عام", url: line });
+            }
           }
         }
         return items;
@@ -329,7 +332,7 @@
         const proxyUrl = getWorkerBase() + "/proxy?url=" + encodeURIComponent(url.trim());
         const res = await fetch(proxyUrl);
         const text = await res.text();
-        if (!res.ok) throw new Error("Proxy " + res.status + ": " + text.slice(0, 120));
+        if (!res.ok) throw new Error("Proxy " + res.status + ": " + text.slice(0, 140));
         return text;
       }
       function switchSection(section) {
@@ -423,14 +426,23 @@
           const text = await fetchViaProxy(url);
           byId("m3uRawInput").value = text;
           const items = upsertAccount({ label: label, sourceUrl: url, m3uText: text });
-          setStatus(byId("appStatus"), "تم جلب وحفظ " + items.length + " عنصر بنجاح.", "ok");
+          if (!items.length) {
+            setStatus(byId("appStatus"), "تم الجلب ولكن لم يتم العثور على قنوات M3U. أول رد:\n" + text.slice(0, 200), "err");
+          } else {
+            const cls = classifyItems(items);
+            setStatus(byId("appStatus"), "تم جلب وحفظ " + items.length + " عنصر (مباشر: " + cls.live.length + " | أفلام: " + cls.movies.length + " | مسلسلات: " + cls.series.length + ").", "ok");
+          }
         } catch (err) { setStatus(byId("appStatus"), "تعذر الجلب: " + err.message, "err"); }
       });
       byId("parseSaveBtn").addEventListener("click", function () {
         const text = (byId("m3uRawInput").value || "").trim();
         if (!text) return setStatus(byId("appStatus"), "الصق محتوى M3U أولاً.", "err");
         const items = upsertAccount({ label: byId("accountLabelInput").value, sourceUrl: byId("m3uUrlInput").value, m3uText: text });
-        setStatus(byId("appStatus"), "تم تحليل وحفظ " + items.length + " عنصر.", "ok");
+        if (!items.length) {
+          setStatus(byId("appStatus"), "لم يتم العثور على قنوات صالحة (تأكد أن النص يحتوي #EXTINF أو روابط بث).", "err");
+        } else {
+          setStatus(byId("appStatus"), "تم تحليل وحفظ " + items.length + " عنصر.", "ok");
+        }
       });
       byId("openChannelsBtn").addEventListener("click", function () { switchSection("live"); });
       byId("accountsList").addEventListener("click", async function (e) {
