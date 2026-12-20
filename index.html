@@ -13,6 +13,7 @@
     /* شاشة الدخول المستوحاة من Max Tv Pro */
     #loginScr{
       position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;
+      overflow-y:auto;
       background:
         radial-gradient(circle at 15% 25%, rgba(220,38,38,.28), transparent 42%),
         radial-gradient(circle at 85% 85%, rgba(185,28,28,.45), transparent 55%),
@@ -21,45 +22,45 @@
     }
     #loginScr.hide{display:none}
     .lg-badge{
-      position:fixed;top:16px;right:18px;width:66px;height:66px;border-radius:50%;
-      background:rgba(12,12,14,.85);border:2px solid #ef4444;
+      position:fixed;top:14px;right:16px;width:64px;height:64px;border-radius:50%;
+      background:rgba(12,12,14,.88);border:2px solid #ef4444;
       display:flex;flex-direction:column;align-items:center;justify-content:center;
-      box-shadow:0 8px 24px rgba(0,0,0,.55)
+      box-shadow:0 8px 24px rgba(0,0,0,.55);z-index:210
     }
     .lg-badge strong{font-size:15px;font-weight:900;color:#fff;letter-spacing:.5px}
     .lg-badge span{font-size:9px;color:#f59e0b}
     .lg-card{
-      width:100%;max-width:390px;padding:24px 22px;border-radius:16px;
-      background:linear-gradient(180deg,rgba(45,10,12,.92),rgba(16,10,12,.95));
+      width:100%;max-width:390px;margin:auto;padding:22px 20px;border-radius:16px;
+      background:linear-gradient(180deg,rgba(45,10,12,.94),rgba(16,10,12,.96));
       border:1px solid rgba(255,255,255,.16);box-shadow:0 20px 50px rgba(0,0,0,.65);
-      display:flex;flex-direction:column;gap:12px;text-align:center
+      display:flex;flex-direction:column;gap:11px;text-align:center;direction:ltr
     }
     .lg-card h2{font-size:18px;font-weight:700;color:#f8fafc}
-    .lg-card .sub{font-size:13px;color:#e2e8f0;margin-top:-6px}
+    .lg-card .sub{font-size:13px;color:#e2e8f0;margin-top:-5px}
     .lg-field{
       display:flex;align-items:center;gap:8px;background:#fff;color:#111827;
-      border-radius:8px;padding:0 12px;height:42px
+      border-radius:8px;padding:0 12px;height:42px;width:100%
     }
     .lg-field input{
-      flex:1;border:none;outline:none;background:transparent;color:#111827;font-size:13px;text-align:left
+      flex:1;min-width:0;border:none;outline:none;background:transparent;color:#111827;font-size:13px;text-align:left
     }
     .lg-check{
-      display:flex;align-items:center;gap:8px;font-size:13px;color:#f1f5f9;cursor:pointer;user-select:none
+      display:flex;align-items:center;justify-content:flex-end;gap:8px;font-size:13px;color:#f1f5f9;cursor:pointer;user-select:none
     }
     .lg-check input{width:16px;height:16px;accent-color:#ef4444}
     .lg-code{display:none}
     .lg-code.on{display:flex}
     .lg-btn{
       height:42px;border-radius:8px;border:1px solid rgba(255,255,255,.22);
-      background:#14161a;color:#fff;font-size:14px;font-weight:700;cursor:pointer
+      background:#14161a;color:#fff;font-size:14px;font-weight:700;cursor:pointer;width:100%
     }
     .lg-btn.primary{background:linear-gradient(180deg,#dc2626,#991b1b);border-color:#fca5a5}
     .lg-skip{
       height:36px;border-radius:8px;border:1px solid rgba(255,255,255,.18);
-      background:transparent;color:#e2e8f0;font-size:12px;cursor:pointer
+      background:transparent;color:#e2e8f0;font-size:12px;cursor:pointer;width:100%
     }
     .lg-mac{font-size:12px;color:#cbd5e1;letter-spacing:1.2px;font-family:monospace;margin-top:2px}
-    .lg-msg{font-size:12px;color:#fca5a5;min-height:16px}
+    .lg-msg{font-size:12px;color:#fca5a5;min-height:16px;direction:rtl}
 
     .top-nav{
       height:44px;padding:0 12px;background:#0c1017;border-bottom:1px solid #ffffff16;
@@ -139,8 +140,8 @@
       </div>
 
       <label class="lg-check">
-        <input id="lgActCheck" type="checkbox" onchange="toggleActCode()">
         <span>Activation code</span>
+        <input id="lgActCheck" type="checkbox" onchange="toggleActCode()">
       </label>
 
       <div class="lg-field lg-code" id="lgActBox">
@@ -254,6 +255,7 @@
 
   <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
   <script>
+    const CODES_URL = './codes.json';
     const DEMO = [
       {id:'1',name:'Sports Demo 1',cat:'BEIN SPORT',type:'tv',url:'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8'},
       {id:'2',name:'Big Buck Bunny',cat:'FILMS',type:'movies',url:'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4'},
@@ -294,6 +296,22 @@
       document.getElementById('loginScr').classList.add('hide');
     }
 
+    async function verifyActivationCode(code){
+      const res = await fetch(`${CODES_URL}?t=${Date.now()}`, {cache:'no-store'});
+      if(!res.ok) throw new Error('CODES_FETCH_FAILED');
+      const data = await res.json();
+      const entry = data?.[code];
+      if(!entry) return { ok:false, reason:'كود التفعيل غير موجود في codes.json.' };
+      if(entry.active === false) return { ok:false, reason:'كود التفعيل معطّل.' };
+      if(entry.expires){
+        const exp = new Date(entry.expires);
+        if(!Number.isNaN(exp.getTime()) && Date.now() > exp.getTime()){
+          return { ok:false, reason:'انتهت صلاحية كود التفعيل.' };
+        }
+      }
+      return { ok:true, entry };
+    }
+
     async function submitLogin(){
       const u = (document.getElementById('lgUser').value || '').trim();
       const p = (document.getElementById('lgPass').value || '').trim();
@@ -301,11 +319,28 @@
       const code = (document.getElementById('lgActCode').value || '').trim();
       const msg = document.getElementById('lgMsg');
 
-      if(useAct && code){
-        safeSet('moh_act_code', code);
-        msg.textContent = 'تم حفظ كود التفعيل محلياً. أدخل Host في Home للاتصال بـ Xtream أو اضغط تخطي.';
-        return;
+      if(useAct){
+        if(!code){ msg.textContent = 'أدخل كود التفعيل أولاً.'; return; }
+        msg.textContent = 'جاري التحقق من الكود عبر codes.json...';
+        try{
+          const check = await verifyActivationCode(code);
+          if(!check.ok){ msg.textContent = check.reason; return; }
+          const e = check.entry;
+          if(e.host) document.getElementById('xtHost').value = e.host;
+          if(e.username) document.getElementById('xtUser').value = e.username;
+          if(e.password) document.getElementById('xtPass').value = e.password;
+          safeSet('moh_act_code', code);
+          saveXtreamOnly();
+          document.getElementById('loginScr').classList.add('hide');
+          go('home');
+          if(e.host && e.username && e.password) await loginXtream();
+          return;
+        }catch(_){
+          msg.textContent = 'تعذر قراءة codes.json من GitHub Pages. تأكد من رفع الملف.';
+          return;
+        }
       }
+
       if(!u || !p){
         msg.textContent = 'أدخل Username و Password أو اضغط تخطي.';
         return;
