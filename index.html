@@ -30,15 +30,17 @@
     .nav{width:210px;padding:12px;background:#0c1017;border-left:1px solid #ffffff14;display:flex;flex-direction:column;gap:8px}
     .btn{padding:9px 12px;border-radius:99px;border:1px solid #ffffff1f;background:#131924;color:#fff;text-align:right;cursor:pointer;font-size:13px}
     .btn.o{background:linear-gradient(180deg,#ea580c,#c2410c);border-color:#f59e0b}
-    .hero{flex:1;padding:22px;display:flex;flex-direction:column;justify-content:center;gap:14px}
+    .hero{flex:1;padding:22px;display:flex;flex-direction:column;justify-content:center;gap:14px;overflow-y:auto}
     .clock{text-align:left;font-size:28px;font-weight:700;color:#f59e0b}
-    .m3u{display:flex;gap:8px;max-width:540px}
-    .m3u input{flex:1;padding:9px 12px;border-radius:8px;border:1px solid #ffffff26;background:#111722;color:#fff}
+    .m3u{display:flex;gap:8px;max-width:620px;flex-wrap:wrap}
+    .m3u input{flex:1;min-width:220px;padding:9px 12px;border-radius:8px;border:1px solid #ffffff26;background:#111722;color:#fff}
+    textarea{width:100%;max-width:620px;min-height:95px;padding:10px;border-radius:8px;border:1px solid #ffffff26;background:#111722;color:#fff;font-size:12px}
+    .status{font-size:12px;color:#f59e0b;min-height:18px}
 
     #tv{flex-direction:column}
     .grds3{flex:1;display:grid;grid-template-columns:210px 260px 1fr;min-height:0}
     .col{border-left:1px solid #ffffff14;overflow-y:auto;background:#0c1017}
-    .row{padding:10px 12px;border-bottom:1px solid #ffffff12;cursor:pointer;display:flex;justify-content:space-between;font-size:13px}
+    .row{padding:10px 12px;border-bottom:1px solid #ffffff12;cursor:pointer;display:flex;justify-content:space-between;gap:8px;font-size:13px}
     .row.on{background:#ea580c38;color:#f59e0b;font-weight:700}
     .pcol{display:flex;flex-direction:column;padding:12px;gap:10px;background:#080b10;min-height:0}
     .pbox{flex:1;background:#000;border-radius:8px;overflow:hidden;border:1px solid #ffffff1a;min-height:0}
@@ -85,7 +87,16 @@
           <h2 style="font-size:24px;margin-bottom:8px">MOH 8K IPTV</h2>
           <div class="m3u">
             <input id="m3uUrl" type="url" placeholder="ضع رابط M3U / M3U8 هنا...">
-            <button class="btn o" onclick="saveM3U()">حفظ</button>
+            <button class="btn o" onclick="fetchAndImportM3U()">جلب وحفظ</button>
+          </div>
+          <div class="status" id="m3uStatus"></div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:8px;max-width:620px">
+          <label style="font-size:12px;color:#cbd5e1">أو الصق محتوى M3U مباشرة (مفيد إذا حجب المزود الجلب التلقائي):</label>
+          <textarea id="m3uRaw" placeholder="#EXTM3U&#10;#EXTINF:-1 group-title=&quot;BEIN SPORT&quot;,beIN Sports 1&#10;https://example.com/stream.m3u8"></textarea>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn o" onclick="importRawM3U()">تحليل وحفظ القائمة</button>
+            <button class="btn" onclick="goTV('all')">فتح القنوات</button>
           </div>
         </div>
       </main>
@@ -122,15 +133,16 @@
         <button class="sbtn" onclick="loadDemo()">استعادة القائمة التجريبية</button>
         <button class="sbtn" onclick="clearData()">مسح البيانات المحفوظة</button>
       </div>
+      <div class="status" id="setStats"></div>
     </section>
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
   <script>
     const DEMO = [
-      {id:'1',name:'1 Sports Demo 1',cat:'BEIN SPORT',type:'tv',url:'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8'},
-      {id:'2',name:'2 Big Buck Bunny',cat:'FILMS',type:'movies',url:'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4'},
-      {id:'3',name:'3 Elephants Dream',cat:'SERIES',type:'series',url:'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4'}
+      {id:'1',name:'Sports Demo 1',cat:'BEIN SPORT',type:'tv',url:'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8'},
+      {id:'2',name:'Big Buck Bunny',cat:'FILMS',type:'movies',url:'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4'},
+      {id:'3',name:'Elephants Dream',cat:'SERIES',type:'series',url:'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4'}
     ];
 
     function safeGet(k, fb){
@@ -145,6 +157,85 @@
     let favs  = safeGet('moh_favs', []);
     let curCat = 'all', curVOD = 'movies', curItem = null, hls = null;
 
+    function setStatus(msg){
+      const el = document.getElementById('m3uStatus');
+      if(el) el.textContent = msg || '';
+    }
+
+    function detectType(cat, name, url){
+      const s = `${cat} ${name} ${url}`.toLowerCase();
+      if(/series|séries|show|s0\d|e0\d|episode|مسلسل/.test(s)) return 'series';
+      if(/movie|movies|film|films|vod|cinema|أفلام|فيلم/.test(s)) return 'movies';
+      return 'tv';
+    }
+
+    function parseM3U(text){
+      const lines = text.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
+      const parsed = [];
+      let pending = null;
+
+      for(const line of lines){
+        if(line.startsWith('#EXTINF')){
+          const grpMatch = line.match(/group-title=["']([^"']+)["']/i);
+          const cat = (grpMatch?.[1] || 'GENERAL').trim();
+          const commaIdx = line.lastIndexOf(',');
+          const name = (commaIdx !== -1 ? line.slice(commaIdx + 1) : 'Channel').trim();
+          pending = { cat, name };
+        }else if(!line.startsWith('#') && /^https?:\/\//i.test(line)){
+          const cat = pending?.cat || 'GENERAL';
+          const name = pending?.name || `Stream ${parsed.length + 1}`;
+          parsed.push({
+            id: String(parsed.length + 1),
+            name,
+            cat,
+            type: detectType(cat, name, line),
+            url: line
+          });
+          pending = null;
+        }
+      }
+      return parsed;
+    }
+
+    function applyImportedItems(list, sourceLabel){
+      if(!list.length){
+        setStatus('لم يتم العثور على روابط صالحة داخل M3U.');
+        return;
+      }
+      items = list;
+      favs = [];
+      curItem = list[0];
+      curCat = 'all';
+      safeSet('moh_items', items);
+      safeSet('moh_favs', favs);
+      renderTV();
+      updateStats();
+      setStatus(`تم استيراد ${list.length} عنصر (${sourceLabel}).`);
+    }
+
+    async function fetchAndImportM3U(){
+      const input = document.getElementById('m3uUrl');
+      const u = (input.value || '').trim();
+      if(!u){ setStatus('أدخل رابط M3U أولاً.'); return; }
+      try{ localStorage.setItem('moh_m3u', u); }catch(_){}
+      setStatus('جاري جلب القائمة...');
+      try{
+        const res = await fetch(u, {cache:'no-store'});
+        if(!res.ok) throw new Error('HTTP ' + res.status);
+        const text = await res.text();
+        document.getElementById('m3uRaw').value = text;
+        applyImportedItems(parseM3U(text), 'رابط مباشر');
+      }catch(err){
+        setStatus('تعذر الجلب المباشر (غالبًا بسبب CORS). الصق محتوى M3U بالأسفل ثم اضغط تحليل وحفظ.');
+      }
+    }
+
+    function importRawM3U(){
+      const raw = (document.getElementById('m3uRaw').value || '').trim();
+      if(!raw){ setStatus('الصق محتوى M3U أولاً.'); return; }
+      applyImportedItems(parseM3U(raw), 'لصق يدوي');
+    }
+
     function setAct(id){
       document.querySelectorAll('.top-nav button').forEach(b=>b.classList.remove('act'));
       const el = document.getElementById(id);
@@ -153,17 +244,10 @@
     function go(id){
       document.querySelectorAll('.scr').forEach(s=>s.classList.remove('on'));
       document.getElementById(id).classList.add('on');
-      setAct(id==='home'?'t-home':id==='tv'?'t-tv':id==='set'?'t-set':'t-films');
+      setAct(id==='home'?'t-home':id==='tv'?'t-tv':id==='set'?'t-set':(curVOD==='series'?'t-series':'t-films'));
     }
     function goTV(cat){ curCat = cat; go('tv'); renderTV(); }
     function goVOD(type){ curVOD = type; go('vod'); renderVOD(type); }
-
-    function saveM3U(){
-      const u = document.getElementById('m3uUrl').value.trim();
-      if(!u) return;
-      try{ localStorage.setItem('moh_m3u', u); }catch(_){}
-      alert('تم حفظ رابط M3U');
-    }
 
     function renderTV(){
       const q = (document.getElementById('q').value || '').trim().toLowerCase();
@@ -224,11 +308,14 @@
     }
 
     function renderVOD(type){
+      curVOD = type;
       setAct(type==='movies'?'t-films':'t-series');
-      document.getElementById('vcats').innerHTML = `<div class="row on">${type==='movies'?'Films':'Séries'}</div>`;
+      const filtered = items.filter(i=>i.type===type);
+      const list = filtered.length ? filtered : items;
+      document.getElementById('vcats').innerHTML = `<div class="row on"><span>${type==='movies'?'Films':'Séries'}</span><span>${list.length}</span></div>`;
       const g = document.getElementById('vgrid');
       g.innerHTML = '';
-      items.filter(i=>i.type===type || i.type==='tv').forEach(it=>{
+      list.forEach(it=>{
         const c = document.createElement('div');
         c.className = 'card';
         c.innerHTML = `<div class="th">▶</div><div>${it.name}</div>`;
@@ -237,8 +324,16 @@
       });
     }
 
-    function loadDemo(){ items=DEMO; safeSet('moh_items',DEMO); renderTV(); alert('تمت الاستعادة'); }
-    function clearData(){ try{localStorage.clear();}catch(_){} items=DEMO; favs=[]; renderTV(); alert('تم المسح'); }
+    function updateStats(){
+      const tvCount = items.filter(i=>i.type==='tv').length;
+      const mCount  = items.filter(i=>i.type==='movies').length;
+      const sCount  = items.filter(i=>i.type==='series').length;
+      const el = document.getElementById('setStats');
+      if(el) el.textContent = `الإجمالي: ${items.length} | قنوات: ${tvCount} | أفلام: ${mCount} | مسلسلات: ${sCount}`;
+    }
+
+    function loadDemo(){ items=DEMO; favs=[]; curItem=DEMO[0]; safeSet('moh_items',DEMO); safeSet('moh_favs',[]); renderTV(); updateStats(); setStatus('تمت استعادة القائمة التجريبية.'); }
+    function clearData(){ try{localStorage.clear();}catch(_){} items=DEMO; favs=[]; curItem=DEMO[0]; renderTV(); updateStats(); setStatus('تم مسح البيانات المحفوظة.'); }
 
     setInterval(()=>{
       const d = new Date();
@@ -248,6 +343,7 @@
 
     try{ document.getElementById('m3uUrl').value = localStorage.getItem('moh_m3u') || ''; }catch(_){}
     renderTV();
+    updateStats();
   </script>
 </body>
 </html>
