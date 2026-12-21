@@ -138,11 +138,11 @@
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
     .player-actions {
-      margin-top: auto; display: flex; gap: 10px; flex-wrap: wrap;
+      margin-top: auto; display: flex; gap: 8px; flex-wrap: wrap;
     }
     .pill-btn {
       background: var(--btn-orange); border: none; color: #fff;
-      padding: 8px 18px; border-radius: 20px; font-size: 12px; font-weight: 700;
+      padding: 8px 14px; border-radius: 20px; font-size: 12px; font-weight: 700;
       cursor: pointer; box-shadow: 0 2px 8px rgba(255,106,0,.3);
     }
     .pill-btn.secondary { background: #1e293b; box-shadow: none; border: 1px solid #334155; }
@@ -173,8 +173,9 @@
       padding: 16px; z-index: 50;
     }
     .modal {
-      width: 100%; max-width: 540px; background: var(--panel);
-      border: 1px solid var(--border); border-radius: 10px; padding: 16px;
+      width: 100%; max-width: 560px; max-height: 92vh; overflow-y: auto;
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 10px; padding: 16px;
       display: flex; flex-direction: column; gap: 8px;
     }
     .modal h3 { font-size: 16px; color: var(--accent); margin-bottom: 4px; }
@@ -182,7 +183,7 @@
       width: 100%; background: #070b11; border: 1px solid #334155;
       color: #fff; border-radius: 6px; padding: 8px 10px; font-size: 13px;
     }
-    .modal textarea { min-height: 110px; direction: ltr; font-family: monospace; }
+    .modal textarea { min-height: 88px; direction: ltr; font-family: monospace; }
     .modal-row { display: flex; gap: 8px; }
     .modal-btns { display: flex; gap: 8px; justify-content: flex-end; margin-top: 6px; }
 
@@ -243,6 +244,7 @@
       <div class="now-playing" id="nowPlaying">Sélectionnez une chaîne</div>
       <div class="player-actions">
         <button class="pill-btn" id="favBtn" onclick="toggleFav()">Ajouter aux Favoris</button>
+        <button class="pill-btn" onclick="openInVlc()">Ouvrir dans VLC</button>
         <button class="pill-btn secondary" onclick="copyStreamUrl()">Copier le lien</button>
         <button class="pill-btn secondary" onclick="openImportModal()">Importer JSON / M3U</button>
       </div>
@@ -254,7 +256,7 @@
     <div class="settings-title">Paramètres</div>
     <div class="settings-grid">
       <button class="set-card" onclick="openImportModal()">📋 Ajouter une liste (M3U / JSON)</button>
-      <button class="set-card" onclick="toggleFormat()">🎞️ Format du flux: <span id="fmtLabel">m3u8</span></button>
+      <button class="set-card" onclick="toggleFormat()">🎞️ Format du flux: <span id="fmtLabel">ts</span></button>
       <button class="set-card" onclick="clearHistory()">🗑️ Effacer les favoris</button>
       <button class="set-card" onclick="clearAll()">⚠️ Supprimer la liste</button>
       <button class="set-card" onclick="showView('canal')">📺 Retour aux chaînes</button>
@@ -277,6 +279,7 @@
       <input id="impPass" placeholder="Password (لتحويل JSON فقط)" />
     </div>
     <textarea id="impText" placeholder="الصق هنا نص #EXTM3U أو نص JSON من get_live_streams"></textarea>
+    <textarea id="impCats" placeholder="اختياري: الصق هنا JSON الخاص بـ get_live_categories لربط أسماء الأقسام"></textarea>
     <div class="modal-btns">
       <button class="pill-btn secondary" onclick="closeImportModal()">Annuler</button>
       <button class="pill-btn" onclick="parseAndSave()">Analyser et Sauvegarder</button>
@@ -288,14 +291,26 @@
   const KEY_DATA = "moh8k_channels_v2";
   const KEY_FAV = "moh8k_favs_v2";
   const KEY_FMT = "moh8k_fmt_v2";
+  const KEY_CATS = "moh8k_cats_v2";
 
   let channels = [];
   let favs = new Set();
-  let streamFmt = localStorage.getItem(KEY_FMT) || "m3u8";
+  let catMap = {};
+  let streamFmt = localStorage.getItem(KEY_FMT) || "ts";
   let currentCat = "ALL";
   let currentCh = null;
 
+  function loadCatMap() {
+    try { catMap = JSON.parse(localStorage.getItem(KEY_CATS) || "{}"); } catch { catMap = {}; }
+  }
+
+  function getCatName(id) {
+    const key = String(id ?? "Live");
+    return catMap[key] || key;
+  }
+
   function init() {
+    loadCatMap();
     try { channels = JSON.parse(localStorage.getItem(KEY_DATA) || "[]"); } catch { channels = []; }
     try { favs = new Set(JSON.parse(localStorage.getItem(KEY_FAV) || "[]")); } catch { favs = new Set(); }
     document.getElementById("fmtLabel").textContent = streamFmt;
@@ -332,7 +347,24 @@
 
   function parseAndSave() {
     const raw = document.getElementById("impText").value.trim();
+    const rawCats = (document.getElementById("impCats")?.value || "").trim();
     if (!raw) return alert("Collez le contenu M3U ou JSON.");
+
+    if (rawCats.startsWith("[")) {
+      try {
+        const catsArr = JSON.parse(rawCats);
+        const nextMap = {};
+        for (const ct of catsArr) {
+          if (ct && ct.category_id != null) {
+            nextMap[String(ct.category_id)] = String(ct.category_name || ct.category_id).trim();
+          }
+        }
+        catMap = nextMap;
+        localStorage.setItem(KEY_CATS, JSON.stringify(catMap));
+      } catch {
+        return alert("JSON des catégories invalide.");
+      }
+    }
 
     let list = [];
     if (raw.startsWith("[")) {
@@ -345,11 +377,11 @@
         const items = JSON.parse(raw);
         for (const it of items) {
           if (!it || !it.stream_id) continue;
-          const cat = (String(it.name || "").split("|")[0] || it.category_id || "Live").trim();
+          const catId = String(it.category_id ?? "Live");
           list.push({
             id: String(it.stream_id),
             name: String(it.name || "Channel").trim(),
-            cat: cat || "Live",
+            cat: getCatName(catId),
             url: `http://${host}:${port}/live/${user}/${pass}/${it.stream_id}.${streamFmt}`
           });
         }
@@ -364,7 +396,8 @@
         if (line.startsWith("#EXTINF")) {
           const name = line.includes(",") ? line.split(",").pop().trim() : "Channel";
           const mGroup = line.match(/group-title="([^"]*)"/i);
-          meta = { name, cat: mGroup && mGroup[1] ? mGroup[1].trim() : "Live" };
+          const rawGroup = mGroup && mGroup[1] ? mGroup[1].trim() : "Live";
+          meta = { name, cat: getCatName(rawGroup) };
         } else if (line && !line.startsWith("#") && meta) {
           list.push({ id: line, name: meta.name, cat: meta.cat, url: line });
           meta = null;
@@ -438,10 +471,16 @@
     msg.style.display = "none";
     video.src = c.url;
     video.play().catch(() => {
-      msg.textContent = "Impossible de lire ce flux dans le navigateur (essayez de changer le format ts/m3u8 dans Paramètres ou copiez le lien vers VLC).";
+      msg.textContent = "Flux .ts non lisible dans WebView — cliquez sur 'Ouvrir dans VLC' ou 'Copier le lien'.";
       msg.style.display = "block";
     });
     renderChannels();
+  }
+
+  function openInVlc() {
+    if (!currentCh || !currentCh.url) return;
+    const cleanUrl = currentCh.url.replace(/^http:\/\//i, "");
+    window.location.href = `intent://${cleanUrl}#Intent;scheme=http;package=org.videolan.vlc;end`;
   }
 
   function toggleFav() {
@@ -462,7 +501,7 @@
   }
 
   function toggleFormat() {
-    streamFmt = streamFmt === "m3u8" ? "ts" : "m3u8";
+    streamFmt = streamFmt === "ts" ? "m3u8" : "ts";
     localStorage.setItem(KEY_FMT, streamFmt);
     document.getElementById("fmtLabel").textContent = streamFmt;
     alert("Format défini sur: " + streamFmt + " (s'applique aux prochains imports JSON)");
