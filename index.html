@@ -393,12 +393,13 @@
       let meta = null;
       for (let i = 0; i < lines.length; i++) {
         const line = lines[i].trim();
+        if (!line) continue;
         if (line.startsWith("#EXTINF")) {
           const name = line.includes(",") ? line.split(",").pop().trim() : "Channel";
           const mGroup = line.match(/group-title="([^"]*)"/i);
           const rawGroup = mGroup && mGroup[1] ? mGroup[1].trim() : "Live";
           meta = { name, cat: getCatName(rawGroup) };
-        } else if (line && !line.startsWith("#") && meta) {
+        } else if (!line.startsWith("#") && meta) {
           list.push({ id: line, name: meta.name, cat: meta.cat, url: line });
           meta = null;
         }
