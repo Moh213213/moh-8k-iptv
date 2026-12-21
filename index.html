@@ -1,503 +1,494 @@
-<!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<!doctype html>
+<html lang="fr" dir="ltr">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
   <title>MOH 8K IPTV</title>
-  <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
   <style>
     :root {
-      --bg: #111215;
-      --panel: #1a1c22;
-      --panel-2: #242730;
-      --accent: #ea580c;
-      --accent-2: #c2410c;
-      --text: #f3f4f6;
-      --muted: #9ca3af;
-      --border: #323642;
+      --bg: #070a0f;
+      --panel: #0e141c;
+      --panel-2: #121a24;
+      --border: #1e2937;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #ff6a00;
+      --accent-2: #b83200;
+      --active-bg: linear-gradient(90deg, rgba(255,106,0,.22), rgba(255,106,0,.04));
+      --btn-orange: linear-gradient(180deg, #ff7a18 0%, #c83e00 100%);
     }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      background: radial-gradient(circle at top, #3b1212 0%, var(--bg) 60%);
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%; width: 100%;
+      background: radial-gradient(circle at 80% 15%, #111c2d 0%, var(--bg) 55%);
       color: var(--text);
-      min-height: 100vh;
+      font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+      overflow: hidden;
     }
+    .app { display: flex; flex-direction: column; height: 100vh; width: 100vw; }
     .hidden { display: none !important; }
-    .login-wrap {
-      min-height: 100vh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-    }
-    .login-card {
-      width: 100%;
-      max-width: 440px;
-      background: rgba(20, 22, 28, 0.96);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 24px;
-      box-shadow: 0 20px 50px rgba(0,0,0,.5);
-    }
-    .brand { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; }
-    .brand h1 { margin: 0; font-size: 20px; }
-    .badge { background: var(--accent); color: #fff; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; }
-    .field { margin-bottom: 12px; }
-    .field label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
-    input, textarea {
-      width: 100%;
-      background: var(--panel-2);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 11px 12px;
-      font-size: 14px;
-      outline: none;
-    }
-    input:focus, textarea:focus { border-color: var(--accent); }
-    textarea { min-height: 120px; resize: vertical; font-family: monospace; direction: ltr; text-align: left; }
-    .check-row { display: flex; align-items: center; justify-content: space-between; margin: 10px 0 14px; font-size: 14px; }
-    .check-row input { width: auto; margin-left: 8px; }
-    .btn {
-      width: 100%; border: 0; border-radius: 10px; padding: 11px 14px;
-      font-size: 14px; font-weight: 700; cursor: pointer; color: #fff; background: var(--accent);
-    }
-    .btn:hover { background: var(--accent-2); }
-    .btn.secondary { background: var(--panel-2); border: 1px solid var(--border); }
-    .btn.danger { background: #7f1d1d; }
-    .btn.small { width: auto; padding: 7px 12px; font-size: 13px; }
-    .status-msg { margin-top: 12px; font-size: 13px; min-height: 20px; color: var(--muted); white-space: pre-wrap; word-break: break-word; }
-    .status-msg.ok { color: #4ade80; }
-    .status-msg.err { color: #f87171; }
-    .mac-box { margin-top: 14px; text-align: center; font-family: monospace; color: var(--muted); font-size: 13px; }
 
+    /* Top Nav */
     .topbar {
-      display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
-      background: var(--panel); border-bottom: 1px solid var(--border); padding: 10px 14px;
-      position: sticky; top: 0; z-index: 20;
+      height: 52px; flex-shrink: 0;
+      display: flex; align-items: center; gap: 10px;
+      padding: 0 14px;
+      background: #0a0f16;
+      border-bottom: 1px solid var(--border);
     }
-    .nav-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
-    .tab-btn { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 7px 12px; cursor: pointer; font-size: 13px; }
-    .tab-btn.active { background: var(--accent); border-color: var(--accent); font-weight: 700; }
-    .layout { display: grid; grid-template-columns: 240px 1fr; min-height: calc(100vh - 58px); }
-    @media (max-width: 820px) { .layout { grid-template-columns: 1fr; } }
-    .sidebar { background: var(--panel); border-left: 1px solid var(--border); padding: 12px; display: flex; flex-direction: column; gap: 8px; }
-    .side-btn { text-align: right; background: var(--panel-2); color: var(--text); border: 1px solid var(--border); border-radius: 10px; padding: 11px 12px; cursor: pointer; font-weight: 600; }
-    .side-btn.active { background: var(--accent); border-color: var(--accent); }
-    .main { padding: 16px; }
-    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 14px; }
-    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-    .row > * { flex: 1 1 180px; }
-    .accounts-list { display: grid; gap: 8px; margin-top: 10px; }
-    .acc-item { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
-    .acc-item.active { border-color: var(--accent); }
-    .grid-channels { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
-    .ch-card { background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 10px; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; }
-    .ch-title { font-size: 14px; font-weight: 700; word-break: break-word; }
-    .ch-group { font-size: 12px; color: var(--muted); }
-    .player-box { background: #000; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; margin-bottom: 14px; }
-    video { width: 100%; max-height: 62vh; display: block; background: #000; }
+    .nav-item {
+      color: #cbd5e1; background: none; border: none;
+      font-size: 15px; font-weight: 600; cursor: pointer;
+      padding: 6px 12px; position: relative; white-space: nowrap;
+    }
+    .nav-item.active { color: var(--accent); }
+    .nav-sep { color: #334155; }
+    .search-wrap { flex: 1; max-width: 340px; margin-left: 8px; }
+    .search-input {
+      width: 100%; height: 34px; border-radius: 18px;
+      border: 1px solid #475569; background: #070b11;
+      color: #fff; padding: 0 14px; font-size: 13px; outline: none;
+    }
+    .search-input:focus { border-color: var(--accent); }
+    .brand-mini { margin-left: auto; font-weight: 800; letter-spacing: .5px; color: var(--accent); font-size: 14px; }
+
+    /* Home View */
+    .home-view {
+      flex: 1; display: flex; position: relative; overflow: hidden;
+    }
+    .home-sidebar {
+      width: 240px; padding: 18px 14px;
+      display: flex; flex-direction: column; gap: 10px;
+      background: linear-gradient(180deg, rgba(14,20,28,.95), rgba(7,10,15,.98));
+      border-right: 1px solid var(--border);
+      overflow-y: auto;
+    }
+    .home-logo {
+      text-align: center; font-size: 20px; font-weight: 900;
+      color: var(--accent); margin-bottom: 8px; letter-spacing: 1px;
+    }
+    .home-btn {
+      display: flex; align-items: center; gap: 12px;
+      background: #0d1d29; border: 1px solid #163145;
+      color: #e2e8f0; padding: 11px 16px; border-radius: 26px;
+      font-size: 13px; font-weight: 700; cursor: pointer;
+      transition: .15s; text-align: left;
+    }
+    .home-btn:hover { background: #143045; border-color: var(--accent); color: #fff; }
+    .home-btn .ico { font-size: 16px; width: 22px; text-align: center; color: #38bdf8; }
+    .home-main {
+      flex: 1; display: flex; flex-direction: column; justify-content: space-between;
+      padding: 24px 30px; position: relative;
+    }
+    .clock-box { text-align: right; }
+    .clock-time { font-size: 26px; font-weight: 800; color: #fff; }
+    .clock-date { font-size: 13px; color: var(--muted); }
+    .home-footer {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 13px; color: var(--muted);
+    }
+
+    /* Canal 3-Column View */
+    .canal-view {
+      flex: 1; display: grid;
+      grid-template-columns: 200px 230px 1fr;
+      overflow: hidden;
+    }
+    .col {
+      display: flex; flex-direction: column; overflow-y: auto;
+      border-right: 1px solid var(--border);
+      background: var(--panel);
+    }
+    .col-channels { background: #0c1118; }
+    .cat-item, .ch-item {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 9px 10px; border-bottom: 1px solid rgba(255,255,255,.04);
+      font-size: 12px; color: #e2e8f0; cursor: pointer; gap: 6px;
+    }
+    .cat-item:hover, .ch-item:hover { background: rgba(255,255,255,.05); }
+    .cat-item.active, .ch-item.active {
+      background: var(--active-bg); color: #ff9d42; font-weight: 700;
+      border-left: 3px solid var(--accent);
+    }
+    .cat-count { color: #cbd5e1; font-size: 11px; flex-shrink: 0; }
+    .ch-left { display: flex; align-items: center; gap: 6px; overflow: hidden; }
+    .ch-num { color: var(--muted); font-size: 11px; min-width: 24px; }
+    .ch-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    /* Player Area */
+    .player-pane {
+      display: flex; flex-direction: column; background: #05070a;
+      padding: 10px; gap: 10px; overflow: hidden;
+    }
+    .video-box {
+      width: 100%; aspect-ratio: 16 / 9; max-height: 62vh;
+      background: #000; border: 1px solid var(--border);
+      border-radius: 6px; overflow: hidden; position: relative;
+      display: flex; align-items: center; justify-content: center;
+    }
+    video { width: 100%; height: 100%; background: #000; object-fit: contain; }
+    .video-msg {
+      position: absolute; bottom: 8px; left: 8px; right: 8px;
+      background: rgba(0,0,0,.7); color: #fbbf24;
+      font-size: 11px; padding: 5px 8px; border-radius: 4px;
+      display: none;
+    }
+    .now-playing {
+      font-size: 16px; font-weight: 700; color: #fff;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .player-actions {
+      margin-top: auto; display: flex; gap: 10px; flex-wrap: wrap;
+    }
+    .pill-btn {
+      background: var(--btn-orange); border: none; color: #fff;
+      padding: 8px 18px; border-radius: 20px; font-size: 12px; font-weight: 700;
+      cursor: pointer; box-shadow: 0 2px 8px rgba(255,106,0,.3);
+    }
+    .pill-btn.secondary { background: #1e293b; box-shadow: none; border: 1px solid #334155; }
+
+    /* Settings View */
+    .settings-view {
+      flex: 1; padding: 20px; overflow-y: auto;
+      background: radial-gradient(circle at 50% 0%, #1c1008 0%, var(--bg) 60%);
+    }
+    .settings-title { text-align: center; font-size: 20px; font-weight: 700; margin-bottom: 18px; }
+    .settings-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: 12px; max-width: 960px; margin: 0 auto;
+    }
+    .set-card {
+      background: linear-gradient(180deg, #b83a00 0%, #4d1400 100%);
+      border: 1px solid rgba(255,130,50,.4);
+      border-radius: 8px; padding: 14px 16px;
+      color: #fff; font-size: 13px; font-weight: 700;
+      display: flex; align-items: center; gap: 10px; cursor: pointer;
+    }
+    .set-card:hover { filter: brightness(1.15); }
+
+    /* Modal */
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(0,0,0,.78);
+      display: flex; align-items: center; justify-content: center;
+      padding: 16px; z-index: 50;
+    }
+    .modal {
+      width: 100%; max-width: 540px; background: var(--panel);
+      border: 1px solid var(--border); border-radius: 10px; padding: 16px;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .modal h3 { font-size: 16px; color: var(--accent); margin-bottom: 4px; }
+    .modal input, .modal textarea, .modal select {
+      width: 100%; background: #070b11; border: 1px solid #334155;
+      color: #fff; border-radius: 6px; padding: 8px 10px; font-size: 13px;
+    }
+    .modal textarea { min-height: 110px; direction: ltr; font-family: monospace; }
+    .modal-row { display: flex; gap: 8px; }
+    .modal-btns { display: flex; gap: 8px; justify-content: flex-end; margin-top: 6px; }
+
+    /* Mobile Landscape & Small Screens */
+    @media (max-width: 780px) {
+      .canal-view { grid-template-columns: 140px 165px 1fr; }
+      .home-sidebar { width: 190px; }
+      .cat-item, .ch-item { font-size: 11px; padding: 7px 8px; }
+      .now-playing { font-size: 13px; }
+    }
   </style>
 </head>
 <body>
-  <section id="loginView" class="login-wrap">
-    <div class="login-card">
-      <div class="brand">
-        <h1>MOH 8K IPTV</h1>
-        <span class="badge">8K PRO</span>
-      </div>
-      <div class="field">
-        <label>اسم المستخدم (اختياري)</label>
-        <input id="usernameInput" type="text" placeholder="AttallaZahwa" />
-      </div>
-      <div class="field">
-        <label>كلمة المرور (اختياري)</label>
-        <input id="passwordInput" type="password" placeholder="••••••••" />
-      </div>
-      <div class="check-row">
-        <label style="display:flex;align-items:center;cursor:pointer;margin:0;">
-          <input id="useActivationCheckbox" type="checkbox" checked />
-          Activation code
-        </label>
-        <span style="font-size:12px;color:var(--muted);">Worker Auth</span>
-      </div>
-      <div id="activationBox" class="field">
-        <label>كود التفعيل</label>
-        <input id="codeInput" type="text" value="MOH-VIP-2026" />
-      </div>
-      <button id="loginBtn" class="btn" type="button">Login</button>
-      <button id="skipBtn" class="btn secondary" type="button" style="margin-top:8px;">تخطي (الدخول مباشرة)</button>
-      <div id="loginStatus" class="status-msg"></div>
-      <div id="macDisplay" class="mac-box"></div>
+<div class="app">
+
+  <!-- Top Bar (visible in Canal / Settings) -->
+  <div class="topbar hidden" id="topbar">
+    <button class="nav-item" onclick="showView('home')">Domicile</button>
+    <span class="nav-sep">|</span>
+    <button class="nav-item active" onclick="showView('canal')">Canal</button>
+    <span class="nav-sep">|</span>
+    <button class="nav-item" onclick="openSettings()">Paramètres</button>
+    <div class="search-wrap">
+      <input id="searchBox" class="search-input" placeholder="Rechercher..." oninput="renderChannels()" />
     </div>
-  </section>
+    <div class="brand-mini">MOH 8K</div>
+  </div>
 
-  <section id="appView" class="hidden">
-    <header class="topbar">
-      <div class="nav-tabs">
-        <button class="tab-btn active" data-section="home" type="button">Home</button>
-        <button class="tab-btn" data-section="live" type="button">Canal</button>
-        <button class="tab-btn" data-section="movies" type="button">Films</button>
-        <button class="tab-btn" data-section="series" type="button">Séries</button>
-        <button class="tab-btn" data-section="settings" type="button">Paramètres</button>
-      </div>
-      <div class="row" style="flex:0 1 260px;">
-        <input id="searchInput" type="search" placeholder="...Search" />
-      </div>
-    </header>
-
-    <div class="layout">
-      <aside class="sidebar">
-        <button class="side-btn active" data-section="home" type="button">الرئيسية / الحسابات</button>
-        <button class="side-btn" data-section="live" type="button">القنوات المباشرة</button>
-        <button class="side-btn" data-section="movies" type="button">الأفلام</button>
-        <button class="side-btn" data-section="series" type="button">المسلسلات</button>
-        <button class="side-btn" data-section="favorites" type="button">المفضلة</button>
-        <button class="side-btn" data-section="settings" type="button">الإعدادات</button>
-        <button id="logoutBtn" class="side-btn" type="button" style="margin-top:auto;background:#3b1616;">تسجيل الخروج</button>
-      </aside>
-
-      <main class="main">
-        <div id="playerWrap" class="player-box hidden">
-          <video id="videoPlayer" controls autoplay playsinline></video>
-          <div style="padding:10px 12px;display:flex;justify-content:space-between;align-items:center;background:var(--panel);">
-            <span id="nowPlayingTitle" style="font-weight:700;"></span>
-            <button id="closePlayerBtn" class="btn secondary small" type="button">إغلاق المشغل</button>
-          </div>
-        </div>
-
-        <div id="sec-home">
-          <div class="card">
-            <h3 style="margin-top:0;">إضافة أو جلب حساب M3U عبر البروكسي</h3>
-            <div class="row" style="margin-bottom:10px;">
-              <input id="accountLabelInput" type="text" placeholder="اسم الحساب (مثال: الحساب 1)" />
-              <input id="m3uUrlInput" type="url" dir="ltr" placeholder="http://host:port/get.php?username=...&password=...&type=m3u" />
-              <button id="fetchSaveBtn" class="btn small" type="button" style="flex:0 0 auto;">جلب وحفظ</button>
-            </div>
-            <div class="field">
-              <label>محتوى M3U (يُملأ تلقائياً بعد الجلب أو يمكنك لصق نص يبدأ بـ #EXTM3U):</label>
-              <textarea id="m3uRawInput" placeholder='#EXTM3U&#10;#EXTINF:-1 group-title="BEIN SPORT",beIN Sports 1&#10;https://example.com/stream.m3u8'></textarea>
-            </div>
-            <div class="row">
-              <button id="parseSaveBtn" class="btn small" type="button">تحليل وحفظ القائمة</button>
-              <button id="openChannelsBtn" class="btn secondary small" type="button">فتح القنوات</button>
-            </div>
-            <div id="appStatus" class="status-msg"></div>
-          </div>
-
-          <div class="card">
-            <h3 style="margin-top:0;">الحسابات المحفوظة (تعدد حسابات M3U)</h3>
-            <div id="accountsList" class="accounts-list"></div>
-          </div>
-        </div>
-
-        <div id="sec-channels" class="hidden">
-          <div class="card">
-            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
-              <h3 id="listHeading" style="margin:0;">القنوات</h3>
-              <span id="listCount" style="color:var(--muted);font-size:13px;"></span>
-            </div>
-            <div id="channelsGrid" class="grid-channels"></div>
-          </div>
-        </div>
-
-        <div id="sec-settings" class="hidden">
-          <div class="card">
-            <h3 style="margin-top:0;">الإعدادات</h3>
-            <div class="field">
-              <label>رابط Cloudflare Worker</label>
-              <input id="workerUrlInput" type="text" dir="ltr" value="https://moh-iptv-auth.fcebomer333.workers.dev" />
-            </div>
-            <div class="field">
-              <label>MAC الجهاز</label>
-              <input id="macInput" type="text" dir="ltr" />
-            </div>
-            <button id="saveSettingsBtn" class="btn small" type="button">حفظ الإعدادات</button>
-          </div>
-        </div>
-      </main>
+  <!-- HOME VIEW -->
+  <div class="home-view" id="viewHome">
+    <div class="home-sidebar">
+      <div class="home-logo">MOH 8K IPTV</div>
+      <button class="home-btn" onclick="showView('canal')"><span class="ico">📺</span> CANAL</button>
+      <button class="home-btn" onclick="openImportModal()"><span class="ico">➕</span> AJOUTER LISTE</button>
+      <button class="home-btn" onclick="showFavorites()"><span class="ico">⭐</span> FAVORIS</button>
+      <button class="home-btn" onclick="openSettings()"><span class="ico">⚙️</span> PARAMÈTRES</button>
     </div>
-  </section>
+    <div class="home-main">
+      <div class="clock-box">
+        <div class="clock-time" id="clockTime">--:--</div>
+        <div class="clock-date" id="clockDate">---</div>
+      </div>
+      <div class="home-footer">
+        <span id="statusSummary">Aucune chaîne enregistrée — ajoutez une liste</span>
+      </div>
+    </div>
+  </div>
 
-  <script>
-    (function () {
-      const DEFAULT_WORKER = "https://moh-iptv-auth.fcebomer333.workers.dev";
-      const STORAGE_ACCOUNTS = "moh_iptv_accounts_v1";
-      const STORAGE_ACTIVE_ACC = "moh_iptv_active_acc_v1";
-      const STORAGE_FAVS = "moh_iptv_favs_v1";
-      const STORAGE_MAC = "moh_iptv_mac_v1";
-      const STORAGE_WORKER = "moh_iptv_worker_v1";
+  <!-- CANAL VIEW (3 Columns) -->
+  <div class="canal-view hidden" id="viewCanal">
+    <div class="col" id="catList"></div>
+    <div class="col col-channels" id="chList"></div>
+    <div class="player-pane">
+      <div class="video-box">
+        <video id="video" controls autoplay playsinline></video>
+        <div class="video-msg" id="videoMsg"></div>
+      </div>
+      <div class="now-playing" id="nowPlaying">Sélectionnez une chaîne</div>
+      <div class="player-actions">
+        <button class="pill-btn" id="favBtn" onclick="toggleFav()">Ajouter aux Favoris</button>
+        <button class="pill-btn secondary" onclick="copyStreamUrl()">Copier le lien</button>
+        <button class="pill-btn secondary" onclick="openImportModal()">Importer JSON / M3U</button>
+      </div>
+    </div>
+  </div>
 
-      let currentItems = [];
-      let currentSection = "home";
-      let hlsInstance = null;
+  <!-- SETTINGS VIEW -->
+  <div class="settings-view hidden" id="viewSettings">
+    <div class="settings-title">Paramètres</div>
+    <div class="settings-grid">
+      <button class="set-card" onclick="openImportModal()">📋 Ajouter une liste (M3U / JSON)</button>
+      <button class="set-card" onclick="toggleFormat()">🎞️ Format du flux: <span id="fmtLabel">m3u8</span></button>
+      <button class="set-card" onclick="clearHistory()">🗑️ Effacer les favoris</button>
+      <button class="set-card" onclick="clearAll()">⚠️ Supprimer la liste</button>
+      <button class="set-card" onclick="showView('canal')">📺 Retour aux chaînes</button>
+      <button class="set-card" onclick="showView('home')">🏠 Retour à l'accueil</button>
+    </div>
+  </div>
 
-      function byId(id) { return document.getElementById(id); }
-      function escapeHtml(s) {
-        return String(s || "").replace(/[&<>"']/g, function (c) {
-          return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c];
-        });
-      }
-      function getMac() {
-        let mac = localStorage.getItem(STORAGE_MAC);
-        if (!mac) { mac = "e5:7e:73:b6:ff:dd"; localStorage.setItem(STORAGE_MAC, mac); }
-        return mac;
-      }
-      function getWorkerBase() {
-        return (localStorage.getItem(STORAGE_WORKER) || DEFAULT_WORKER).replace(/\/+$/, "");
-      }
-      function loadAccounts() {
-        try { return JSON.parse(localStorage.getItem(STORAGE_ACCOUNTS) || "[]"); } catch (e) { return []; }
-      }
-      function saveAccounts(list) { localStorage.setItem(STORAGE_ACCOUNTS, JSON.stringify(list)); }
-      function loadFavs() {
-        try { return JSON.parse(localStorage.getItem(STORAGE_FAVS) || "[]"); } catch (e) { return []; }
-      }
-      function saveFavs(list) { localStorage.setItem(STORAGE_FAVS, JSON.stringify(list)); }
-      function setStatus(el, msg, type) {
-        el.textContent = msg;
-        el.className = "status-msg " + (type || "");
-      }
-      function parseM3U(text) {
-        const lines = String(text || "").split(/\r?\n/);
-        const items = [];
-        let pending = null;
-        for (let i = 0; i < lines.length; i++) {
-          const line = lines[i].trim();
-          if (!line) continue;
-          if (line.indexOf("#EXTINF:") === 0) {
-            const groupMatch = line.match(/group-title="([^"]*)"/i);
-            const titlePart = line.split(",").slice(1).join(",").trim();
-            pending = { title: titlePart || "قناة بدون اسم", group: (groupMatch && groupMatch[1]) || "عام", url: "" };
-          } else if (line.charAt(0) !== "#") {
-            if (pending) { pending.url = line; items.push(pending); pending = null; }
-            else if (/^https?:\/\//i.test(line) && line.indexOf("/get.php?") === -1) {
-              items.push({ title: line.split("/").pop() || "Stream", group: "عام", url: line });
-            }
-          }
-        }
-        return items;
-      }
-      function classifyItems(items) {
-        const live = [], movies = [], series = [];
-        for (let i = 0; i < items.length; i++) {
-          const item = items[i];
-          const g = (item.group || "").toLowerCase();
-          const u = (item.url || "").toLowerCase();
-          if (u.indexOf("/series/") !== -1 || g.indexOf("series") !== -1 || g.indexOf("مسلسل") !== -1) series.push(item);
-          else if (u.indexOf("/movie/") !== -1 || g.indexOf("vod") !== -1 || g.indexOf("movie") !== -1 || g.indexOf("film") !== -1 || g.indexOf("أفلام") !== -1) movies.push(item);
-          else live.push(item);
-        }
-        return { live: live, movies: movies, series: series };
-      }
-      function renderAccounts() {
-        const accounts = loadAccounts();
-        const activeId = localStorage.getItem(STORAGE_ACTIVE_ACC) || "";
-        const wrap = byId("accountsList");
-        wrap.innerHTML = "";
-        if (!accounts.length) {
-          wrap.innerHTML = '<div style="color:var(--muted);font-size:13px;">لا توجد حسابات M3U محفوظة بعد.</div>';
-          return;
-        }
-        for (let i = 0; i < accounts.length; i++) {
-          const acc = accounts[i];
-          const div = document.createElement("div");
-          div.className = "acc-item " + (acc.id === activeId ? "active" : "");
-          div.innerHTML =
-            '<div><div style="font-weight:700;">' + escapeHtml(acc.label) + '</div><div style="font-size:12px;color:var(--muted);">' + (acc.count || 0) + ' عنصر</div></div>' +
-            '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
-            '<button class="btn small" type="button" data-act="use" data-id="' + escapeHtml(acc.id) + '">تفعيل</button>' +
-            '<button class="btn secondary small" type="button" data-act="refresh" data-id="' + escapeHtml(acc.id) + '">تحديث</button>' +
-            '<button class="btn danger small" type="button" data-act="del" data-id="' + escapeHtml(acc.id) + '">حذف</button>' +
-            '</div>';
-          wrap.appendChild(div);
-        }
-      }
-      function upsertAccount(opts) {
-        const items = parseM3U(opts.m3uText);
-        const accounts = loadAccounts();
-        const cleanLabel = (opts.label || "").trim() || ("حساب " + (accounts.length + 1));
-        const record = { id: cleanLabel, label: cleanLabel, sourceUrl: (opts.sourceUrl || "").trim(), m3uText: opts.m3uText, count: items.length, updatedAt: new Date().toISOString() };
-        const idx = accounts.findIndex(function (a) { return a.id === cleanLabel; });
-        if (idx >= 0) accounts[idx] = record; else accounts.push(record);
-        saveAccounts(accounts);
-        localStorage.setItem(STORAGE_ACTIVE_ACC, cleanLabel);
-        currentItems = items;
-        renderAccounts();
-        return items;
-      }
-      async function fetchViaProxy(url) {
-        const proxyUrl = getWorkerBase() + "/proxy?url=" + encodeURIComponent(url.trim());
-        const res = await fetch(proxyUrl);
-        const text = await res.text();
-        if (!res.ok) throw new Error("Proxy " + res.status + ": " + text.slice(0, 140));
-        return text;
-      }
-      function switchSection(section) {
-        currentSection = section;
-        document.querySelectorAll(".tab-btn, .side-btn").forEach(function (b) {
-          b.classList.toggle("active", b.dataset.section === section);
-        });
-        byId("sec-home").classList.toggle("hidden", section !== "home");
-        byId("sec-settings").classList.toggle("hidden", section !== "settings");
-        byId("sec-channels").classList.toggle("hidden", ["live", "movies", "series", "favorites"].indexOf(section) === -1);
-        if (["live", "movies", "series", "favorites"].indexOf(section) !== -1) renderChannelsList();
-      }
-      function renderChannelsList() {
-        const q = (byId("searchInput").value || "").trim().toLowerCase();
-        const favs = loadFavs();
-        const cls = classifyItems(currentItems);
-        let list = currentItems, heading = "القنوات";
-        if (currentSection === "live") { list = cls.live; heading = "القنوات المباشرة"; }
-        else if (currentSection === "movies") { list = cls.movies; heading = "الأفلام"; }
-        else if (currentSection === "series") { list = cls.series; heading = "المسلسلات"; }
-        else if (currentSection === "favorites") { list = currentItems.filter(function (i) { return favs.indexOf(i.url) !== -1; }); heading = "المفضلة"; }
-        if (q) {
-          list = list.filter(function (i) {
-            return (i.title || "").toLowerCase().indexOf(q) !== -1 || (i.group || "").toLowerCase().indexOf(q) !== -1;
+</div>
+
+<!-- IMPORT MODAL -->
+<div class="modal-bg hidden" id="importModal">
+  <div class="modal">
+    <h3>Importer (M3U ou JSON get_live_streams)</h3>
+    <div class="modal-row">
+      <input id="impHost" value="fikoltv.ottc.pro" placeholder="Host" />
+      <input id="impPort" value="80" placeholder="Port" style="max-width:90px;" />
+    </div>
+    <div class="modal-row">
+      <input id="impUser" placeholder="Username (لتحويل JSON فقط)" />
+      <input id="impPass" placeholder="Password (لتحويل JSON فقط)" />
+    </div>
+    <textarea id="impText" placeholder="الصق هنا نص #EXTM3U أو نص JSON من get_live_streams"></textarea>
+    <div class="modal-btns">
+      <button class="pill-btn secondary" onclick="closeImportModal()">Annuler</button>
+      <button class="pill-btn" onclick="parseAndSave()">Analyser et Sauvegarder</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const KEY_DATA = "moh8k_channels_v2";
+  const KEY_FAV = "moh8k_favs_v2";
+  const KEY_FMT = "moh8k_fmt_v2";
+
+  let channels = [];
+  let favs = new Set();
+  let streamFmt = localStorage.getItem(KEY_FMT) || "m3u8";
+  let currentCat = "ALL";
+  let currentCh = null;
+
+  function init() {
+    try { channels = JSON.parse(localStorage.getItem(KEY_DATA) || "[]"); } catch { channels = []; }
+    try { favs = new Set(JSON.parse(localStorage.getItem(KEY_FAV) || "[]")); } catch { favs = new Set(); }
+    document.getElementById("fmtLabel").textContent = streamFmt;
+    updateSummary();
+    updateClock();
+    setInterval(updateClock, 1000 * 30);
+    renderCategories();
+    renderChannels();
+  }
+
+  function updateClock() {
+    const d = new Date();
+    document.getElementById("clockTime").textContent = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    document.getElementById("clockDate").textContent = d.toLocaleDateString("fr-FR", { day: "2-digit", month: "long", year: "numeric" });
+  }
+
+  function updateSummary() {
+    document.getElementById("statusSummary").textContent = channels.length
+      ? `${channels.length} chaînes enregistrées • ${favs.size} favoris`
+      : "Aucune chaîne enregistrée — ajoutez une liste";
+  }
+
+  function showView(name) {
+    document.getElementById("viewHome").classList.toggle("hidden", name !== "home");
+    document.getElementById("viewCanal").classList.toggle("hidden", name !== "canal");
+    document.getElementById("viewSettings").classList.toggle("hidden", name !== "settings");
+    document.getElementById("topbar").classList.toggle("hidden", name === "home");
+  }
+
+  function openSettings() { showView("settings"); }
+  function showFavorites() { currentCat = "FAV"; renderCategories(); renderChannels(); showView("canal"); }
+  function openImportModal() { document.getElementById("importModal").classList.remove("hidden"); }
+  function closeImportModal() { document.getElementById("importModal").classList.add("hidden"); }
+
+  function parseAndSave() {
+    const raw = document.getElementById("impText").value.trim();
+    if (!raw) return alert("Collez le contenu M3U ou JSON.");
+
+    let list = [];
+    if (raw.startsWith("[")) {
+      const host = document.getElementById("impHost").value.trim().replace(/^https?:\/\//, "").replace(/\/+$/, "");
+      const port = document.getElementById("impPort").value.trim() || "80";
+      const user = document.getElementById("impUser").value.trim();
+      const pass = document.getElementById("impPass").value.trim();
+      if (!host || !user || !pass) return alert("Entrez Host, Username et Password pour convertir JSON.");
+      try {
+        const items = JSON.parse(raw);
+        for (const it of items) {
+          if (!it || !it.stream_id) continue;
+          const cat = (String(it.name || "").split("|")[0] || it.category_id || "Live").trim();
+          list.push({
+            id: String(it.stream_id),
+            name: String(it.name || "Channel").trim(),
+            cat: cat || "Live",
+            url: `http://${host}:${port}/live/${user}/${pass}/${it.stream_id}.${streamFmt}`
           });
         }
-        byId("listHeading").textContent = heading;
-        byId("listCount").textContent = list.length + " عنصر";
-        const grid = byId("channelsGrid");
-        grid.innerHTML = "";
-        if (!list.length) { grid.innerHTML = '<div style="color:var(--muted);">لا توجد عناصر لعرضها.</div>'; return; }
-        const slice = list.slice(0, 400);
-        for (let i = 0; i < slice.length; i++) {
-          const item = slice[i];
-          const isFav = favs.indexOf(item.url) !== -1;
-          const card = document.createElement("div");
-          card.className = "ch-card";
-          card.innerHTML =
-            '<div><div class="ch-title">' + escapeHtml(item.title) + '</div><div class="ch-group">' + escapeHtml(item.group) + '</div></div>' +
-            '<div style="display:flex;gap:6px;"><button class="btn small" type="button" data-play="' + escapeHtml(item.url) + '" data-title="' + escapeHtml(item.title) + '">تشغيل</button>' +
-            '<button class="btn secondary small" type="button" data-fav="' + escapeHtml(item.url) + '">' + (isFav ? "★" : "☆") + '</button></div>';
-          grid.appendChild(card);
+      } catch {
+        return alert("JSON invalide ou incomplet.");
+      }
+    } else {
+      const lines = raw.split(/\r?\n/);
+      let meta = null;
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i].trim();
+        if (line.startsWith("#EXTINF")) {
+          const name = line.includes(",") ? line.split(",").pop().trim() : "Channel";
+          const mGroup = line.match(/group-title="([^"]*)"/i);
+          meta = { name, cat: mGroup && mGroup[1] ? mGroup[1].trim() : "Live" };
+        } else if (line && !line.startsWith("#") && meta) {
+          list.push({ id: line, name: meta.name, cat: meta.cat, url: line });
+          meta = null;
         }
       }
-      function playStream(url, title) {
-        const video = byId("videoPlayer");
-        byId("playerWrap").classList.remove("hidden");
-        byId("nowPlayingTitle").textContent = title || "تشغيل";
-        if (hlsInstance) { hlsInstance.destroy(); hlsInstance = null; }
-        if (window.Hls && window.Hls.isSupported() && url.indexOf(".m3u8") !== -1) {
-          hlsInstance = new window.Hls();
-          hlsInstance.loadSource(url);
-          hlsInstance.attachMedia(video);
-        } else { video.src = url; }
-        video.play().catch(function () {});
-      }
-      function enterApp(msg) {
-        byId("loginView").classList.add("hidden");
-        byId("appView").classList.remove("hidden");
-        byId("macInput").value = getMac();
-        byId("workerUrlInput").value = getWorkerBase();
-        renderAccounts();
-        const activeId = localStorage.getItem(STORAGE_ACTIVE_ACC);
-        const acc = loadAccounts().find(function (a) { return a.id === activeId; });
-        if (acc) { currentItems = parseM3U(acc.m3uText); byId("accountLabelInput").value = acc.label; byId("m3uUrlInput").value = acc.sourceUrl || ""; }
-        setStatus(byId("appStatus"), msg || "", "ok");
-      }
+    }
 
-      byId("macDisplay").textContent = getMac();
-      byId("useActivationCheckbox").addEventListener("change", function (e) { byId("activationBox").classList.toggle("hidden", !e.target.checked); });
-      byId("loginBtn").addEventListener("click", async function () {
-        const mac = getMac();
-        if (!byId("useActivationCheckbox").checked) return enterApp("تم الدخول مباشرة.");
-        const code = (byId("codeInput").value || "").trim();
-        setStatus(byId("loginStatus"), "جاري التحقق من الكود عبر الخادم...");
-        try {
-          const res = await fetch(getWorkerBase(), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: code, mac: mac }) });
-          const data = await res.json();
-          if (!res.ok || !data.valid) throw new Error(data.error || "فشل التحقق من الكود");
-          setStatus(byId("loginStatus"), "تم التحقق بنجاح.", "ok");
-          enterApp("تم حفظ بيانات Xtream Codes.");
-        } catch (err) { setStatus(byId("loginStatus"), err.message, "err"); }
-      });
-      byId("skipBtn").addEventListener("click", function () { enterApp("تم الدخول مباشرة."); });
-      byId("fetchSaveBtn").addEventListener("click", async function () {
-        const url = (byId("m3uUrlInput").value || "").trim();
-        const label = (byId("accountLabelInput").value || "").trim();
-        if (!url) return setStatus(byId("appStatus"), "أدخل رابط M3U أولاً.", "err");
-        setStatus(byId("appStatus"), "جاري الجلب عبر البروكسي...");
-        try {
-          const text = await fetchViaProxy(url);
-          byId("m3uRawInput").value = text;
-          const items = upsertAccount({ label: label, sourceUrl: url, m3uText: text });
-          if (!items.length) {
-            setStatus(byId("appStatus"), "تم الجلب ولكن لم يتم العثور على قنوات M3U. أول رد:\n" + text.slice(0, 200), "err");
-          } else {
-            const cls = classifyItems(items);
-            setStatus(byId("appStatus"), "تم جلب وحفظ " + items.length + " عنصر (مباشر: " + cls.live.length + " | أفلام: " + cls.movies.length + " | مسلسلات: " + cls.series.length + ").", "ok");
-          }
-        } catch (err) { setStatus(byId("appStatus"), "تعذر الجلب: " + err.message, "err"); }
-      });
-      byId("parseSaveBtn").addEventListener("click", function () {
-        const text = (byId("m3uRawInput").value || "").trim();
-        if (!text) return setStatus(byId("appStatus"), "الصق محتوى M3U أولاً.", "err");
-        const items = upsertAccount({ label: byId("accountLabelInput").value, sourceUrl: byId("m3uUrlInput").value, m3uText: text });
-        if (!items.length) {
-          setStatus(byId("appStatus"), "لم يتم العثور على قنوات صالحة (تأكد أن النص يحتوي #EXTINF أو روابط بث).", "err");
-        } else {
-          setStatus(byId("appStatus"), "تم تحليل وحفظ " + items.length + " عنصر.", "ok");
-        }
-      });
-      byId("openChannelsBtn").addEventListener("click", function () { switchSection("live"); });
-      byId("accountsList").addEventListener("click", async function (e) {
-        const btn = e.target.closest("button[data-act]");
-        if (!btn) return;
-        const accounts = loadAccounts();
-        const acc = accounts.find(function (a) { return a.id === btn.dataset.id; });
-        if (!acc) return;
-        if (btn.dataset.act === "use") {
-          localStorage.setItem(STORAGE_ACTIVE_ACC, acc.id);
-          currentItems = parseM3U(acc.m3uText);
-          byId("accountLabelInput").value = acc.label;
-          byId("m3uUrlInput").value = acc.sourceUrl || "";
-          renderAccounts();
-          setStatus(byId("appStatus"), "تم تفعيل الحساب: " + acc.label, "ok");
-        } else if (btn.dataset.act === "refresh") {
-          if (!acc.sourceUrl) return setStatus(byId("appStatus"), "لا يوجد رابط محفوظ لهذا الحساب.", "err");
-          setStatus(byId("appStatus"), "جاري تحديث " + acc.label + "...");
-          try {
-            const text = await fetchViaProxy(acc.sourceUrl);
-            upsertAccount({ label: acc.label, sourceUrl: acc.sourceUrl, m3uText: text });
-            setStatus(byId("appStatus"), "تم تحديث " + acc.label + ".", "ok");
-          } catch (err) { setStatus(byId("appStatus"), "فشل التحديث: " + err.message, "err"); }
-        } else if (btn.dataset.act === "del") {
-          const next = accounts.filter(function (a) { return a.id !== acc.id; });
-          saveAccounts(next);
-          if (localStorage.getItem(STORAGE_ACTIVE_ACC) === acc.id) { localStorage.removeItem(STORAGE_ACTIVE_ACC); currentItems = []; }
-          renderAccounts();
-        }
-      });
-      document.querySelectorAll("[data-section]").forEach(function (el) { el.addEventListener("click", function () { switchSection(el.dataset.section); }); });
-      byId("searchInput").addEventListener("input", function () { if (["live", "movies", "series", "favorites"].indexOf(currentSection) !== -1) renderChannelsList(); });
-      byId("channelsGrid").addEventListener("click", function (e) {
-        const playBtn = e.target.closest("button[data-play]");
-        if (playBtn) return playStream(playBtn.dataset.play, playBtn.dataset.title);
-        const favBtn = e.target.closest("button[data-fav]");
-        if (favBtn) {
-          const url = favBtn.dataset.fav, favs = loadFavs(), idx = favs.indexOf(url);
-          if (idx >= 0) favs.splice(idx, 1); else favs.push(url);
-          saveFavs(favs); renderChannelsList();
-        }
-      });
-      byId("closePlayerBtn").addEventListener("click", function () {
-        const video = byId("videoPlayer"); video.pause();
-        if (hlsInstance) { hlsInstance.destroy(); hlsInstance = null; }
-        byId("playerWrap").classList.add("hidden");
-      });
-      byId("saveSettingsBtn").addEventListener("click", function () {
-        localStorage.setItem(STORAGE_WORKER, (byId("workerUrlInput").value || DEFAULT_WORKER).trim());
-        localStorage.setItem(STORAGE_MAC, (byId("macInput").value || getMac()).trim());
-        byId("macDisplay").textContent = getMac();
-        setStatus(byId("appStatus"), "تم حفظ الإعدادات.", "ok");
-      });
-      byId("logoutBtn").addEventListener("click", function () { byId("appView").classList.add("hidden"); byId("loginView").classList.remove("hidden"); });
-    })();
-  </script>
+    if (!list.length) return alert("Aucune chaîne trouvée.");
+    channels = list;
+    localStorage.setItem(KEY_DATA, JSON.stringify(channels));
+    currentCat = "ALL";
+    updateSummary();
+    renderCategories();
+    renderChannels();
+    closeImportModal();
+    showView("canal");
+  }
+
+  function renderCategories() {
+    const map = new Map();
+    for (const c of channels) map.set(c.cat, (map.get(c.cat) || 0) + 1);
+    const el = document.getElementById("catList");
+    let html = `
+      <div class="cat-item ${currentCat === 'ALL' ? 'active' : ''}" onclick="selectCat('ALL')">
+        <span>TOUTES</span><span class="cat-count">${channels.length}</span>
+      </div>
+      <div class="cat-item ${currentCat === 'FAV' ? 'active' : ''}" onclick="selectCat('FAV')">
+        <span>★ FAVORIS</span><span class="cat-count">${favs.size}</span>
+      </div>`;
+    for (const [cat, count] of map.entries()) {
+      html += `<div class="cat-item ${currentCat === cat ? 'active' : ''}" onclick="selectCat(${JSON.stringify(cat)})">
+        <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(cat)}</span>
+        <span class="cat-count">${count}</span>
+      </div>`;
+    }
+    el.innerHTML = html;
+  }
+
+  function selectCat(cat) {
+    currentCat = cat;
+    renderCategories();
+    renderChannels();
+  }
+
+  function renderChannels() {
+    const q = document.getElementById("searchBox").value.trim().toLowerCase();
+    const filtered = channels.filter(c => {
+      if (currentCat === "FAV" && !favs.has(c.id)) return false;
+      if (currentCat !== "ALL" && currentCat !== "FAV" && c.cat !== currentCat) return false;
+      if (q && !c.name.toLowerCase().includes(q)) return false;
+      return true;
+    }).slice(0, 500);
+
+    const el = document.getElementById("chList");
+    el.innerHTML = filtered.map((c, idx) => `
+      <div class="ch-item ${currentCh && currentCh.id === c.id ? 'active' : ''}" onclick='playChannel(${JSON.stringify(c)})'>
+        <div class="ch-left">
+          <span class="ch-num">${idx + 1}</span>
+          <span class="ch-name">${favs.has(c.id) ? "★ " : ""}${escapeHtml(c.name)}</span>
+        </div>
+      </div>
+    `).join("") || `<div style="padding:12px;color:#64748b;font-size:12px;">Aucune chaîne</div>`;
+  }
+
+  function playChannel(c) {
+    currentCh = c;
+    document.getElementById("nowPlaying").textContent = c.name;
+    document.getElementById("favBtn").textContent = favs.has(c.id) ? "Retirer des Favoris" : "Ajouter aux Favoris";
+    const video = document.getElementById("video");
+    const msg = document.getElementById("videoMsg");
+    msg.style.display = "none";
+    video.src = c.url;
+    video.play().catch(() => {
+      msg.textContent = "Impossible de lire ce flux dans le navigateur (essayez de changer le format ts/m3u8 dans Paramètres ou copiez le lien vers VLC).";
+      msg.style.display = "block";
+    });
+    renderChannels();
+  }
+
+  function toggleFav() {
+    if (!currentCh) return;
+    if (favs.has(currentCh.id)) favs.delete(currentCh.id);
+    else favs.add(currentCh.id);
+    localStorage.setItem(KEY_FAV, JSON.stringify([...favs]));
+    document.getElementById("favBtn").textContent = favs.has(currentCh.id) ? "Retirer des Favoris" : "Ajouter aux Favoris";
+    updateSummary();
+    renderCategories();
+    renderChannels();
+  }
+
+  function copyStreamUrl() {
+    if (!currentCh) return;
+    navigator.clipboard.writeText(currentCh.url);
+    alert("Lien copié !");
+  }
+
+  function toggleFormat() {
+    streamFmt = streamFmt === "m3u8" ? "ts" : "m3u8";
+    localStorage.setItem(KEY_FMT, streamFmt);
+    document.getElementById("fmtLabel").textContent = streamFmt;
+    alert("Format défini sur: " + streamFmt + " (s'applique aux prochains imports JSON)");
+  }
+
+  function clearHistory() {
+    favs.clear();
+    localStorage.setItem(KEY_FAV, "[]");
+    updateSummary(); renderCategories(); renderChannels();
+    alert("Favoris effacés.");
+  }
+
+  function clearAll() {
+    if (!confirm("Supprimer toute la liste ?")) return;
+    channels = [];
+    localStorage.removeItem(KEY_DATA);
+    currentCh = null;
+    updateSummary(); renderCategories(); renderChannels();
+    alert("Liste supprimée.");
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+  }
+
+  init();
+</script>
 </body>
 </html>
