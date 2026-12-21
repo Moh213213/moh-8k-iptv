@@ -1,770 +1,755 @@
-<!doctype html>
-<html lang="fr" dir="ltr">
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>MOH 8K IPTV</title>
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
   <style>
     :root {
-      --bg: #070a0f;
-      --panel: #0d131a;
-      --panel-2: #111822;
-      --border: #1e2937;
-      --text: #f1f5f9;
+      --bg: #0b0f17;
+      --panel: #121826;
+      --panel-2: #182134;
+      --border: #26324d;
+      --text: #eef2ff;
       --muted: #94a3b8;
-      --accent: #ff6a00;
-      --active-bg: linear-gradient(90deg, rgba(255,106,0,.24), rgba(255,106,0,.04));
-      --btn-orange: linear-gradient(180deg, #ff7a18 0%, #c23b00 100%);
-      --card-orange: linear-gradient(180deg, #b83a00 0%, #3d1000 100%);
+      --accent: #f97316;
+      --accent-2: #ea580c;
+      --ok: #22c55e;
+      --err: #ef4444;
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    html, body {
-      height: 100%; width: 100%;
-      background: radial-gradient(circle at 80% 10%, #101b2b 0%, var(--bg) 55%);
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
       color: var(--text);
-      font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
       overflow: hidden;
     }
-    .app { display: flex; flex-direction: column; height: 100vh; width: 100vw; }
-    .hidden { display: none !important; }
 
-    /* Top Nav */
-    .topbar {
-      height: 50px; flex-shrink: 0;
-      display: flex; align-items: center; gap: 8px;
-      padding: 0 14px;
-      background: #0a0f16;
+    header {
+      height: 52px;
+      background: var(--panel);
       border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 14px;
+      gap: 10px;
     }
-    .nav-item {
-      color: #cbd5e1; background: none; border: none;
-      font-size: 14px; font-weight: 600; cursor: pointer;
-      padding: 6px 10px; white-space: nowrap;
-    }
-    .nav-item.active { color: var(--accent); }
-    .nav-sep { color: #334155; }
-    .search-wrap { flex: 1; max-width: 300px; margin-left: 8px; }
-    .search-input {
-      width: 100%; height: 32px; border-radius: 16px;
-      border: 1px solid #475569; background: #070b11;
-      color: #fff; padding: 0 12px; font-size: 13px; outline: none;
-    }
-    .search-input:focus { border-color: var(--accent); }
-    .brand-mini { margin-left: auto; font-weight: 900; color: var(--accent); font-size: 14px; letter-spacing: .5px; }
 
-    /* Home View (HAMZA 8K Style) */
-    .home-view { flex: 1; display: flex; overflow: hidden; }
-    .home-sidebar {
-      width: 235px; padding: 16px 14px;
-      display: flex; flex-direction: column; gap: 9px;
-      background: linear-gradient(180deg, rgba(12,18,26,.96), rgba(6,9,14,.98));
-      border-right: 1px solid var(--border);
-      overflow-y: auto;
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 16px;
+      letter-spacing: 0.3px;
     }
-    .home-logo {
-      text-align: center; font-size: 20px; font-weight: 900;
-      color: var(--accent); margin-bottom: 6px; letter-spacing: 1px;
-    }
-    .home-btn {
-      display: flex; align-items: center; gap: 11px;
-      background: #0d1d29; border: 1px solid #17344a;
-      color: #e2e8f0; padding: 10px 14px; border-radius: 24px;
-      font-size: 12.5px; font-weight: 700; cursor: pointer;
-      transition: .15s; text-align: left;
-    }
-    .home-btn:hover { background: #143248; border-color: var(--accent); color: #fff; }
-    .home-btn .ico { font-size: 15px; width: 20px; text-align: center; }
-    .home-main {
-      flex: 1; display: flex; flex-direction: column; justify-content: space-between;
-      padding: 22px 28px;
-    }
-    .clock-box { text-align: right; }
-    .clock-time { font-size: 28px; font-weight: 800; color: #fff; }
-    .clock-date { font-size: 13px; color: var(--muted); }
-    .home-footer {
-      display: flex; justify-content: space-between; align-items: center;
-      font-size: 13px; color: var(--muted); flex-wrap: wrap; gap: 10px;
-    }
-    .home-pills { display: flex; gap: 8px; flex-wrap: wrap; }
 
-    /* 3-Column Browser View */
-    .canal-view {
-      flex: 1; display: grid;
-      grid-template-columns: 200px 230px 1fr;
-      overflow: hidden;
+    .badge {
+      background: var(--accent);
+      color: #fff;
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 999px;
     }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    button {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 7px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    button:hover { border-color: var(--accent); }
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+      font-weight: 600;
+    }
+    button.primary:hover { background: var(--accent-2); }
+
+    .layout {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 220px 280px 1fr;
+      min-height: 0;
+    }
+
     .col {
-      display: flex; flex-direction: column; overflow-y: auto;
-      border-right: 1px solid var(--border);
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
       background: var(--panel);
     }
-    .col-items { background: #0b1017; }
-    .cat-item, .ch-item {
-      display: flex; align-items: center; justify-content: space-between;
-      padding: 9px 10px; border-bottom: 1px solid rgba(255,255,255,.04);
-      font-size: 12px; color: #e2e8f0; cursor: pointer; gap: 6px;
-    }
-    .cat-item:hover, .ch-item:hover { background: rgba(255,255,255,.05); }
-    .cat-item.active, .ch-item.active {
-      background: var(--active-bg); color: #ff9d42; font-weight: 700;
-      border-left: 3px solid var(--accent);
-    }
-    .cat-count { color: #cbd5e1; font-size: 11px; flex-shrink: 0; }
-    .ch-left { display: flex; align-items: center; gap: 6px; overflow: hidden; }
-    .ch-num { color: var(--muted); font-size: 11px; min-width: 26px; }
-    .ch-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-    /* Player Pane */
-    .player-pane {
-      display: flex; flex-direction: column; background: #05070a;
-      padding: 10px; gap: 10px; overflow: hidden;
+    .col:last-child { border-left: none; background: #070a10; }
+
+    .col-header {
+      padding: 10px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
     }
+
+    .col-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    input, textarea, select {
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 13px;
+      outline: none;
+    }
+
+    input:focus, textarea:focus, select:focus { border-color: var(--accent); }
+
+    .list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 6px;
+    }
+
+    .item {
+      padding: 9px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 13px;
+      margin-bottom: 4px;
+      border: 1px solid transparent;
+    }
+
+    .item:hover { background: var(--panel-2); }
+    .item.active {
+      background: rgba(249, 115, 22, 0.16);
+      border-color: var(--accent);
+      color: #fff;
+      font-weight: 600;
+    }
+
+    .fav-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      padding: 0 4px;
+      font-size: 15px;
+    }
+    .fav-btn.active { color: #facc15; }
+
+    .player-wrap {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      padding: 12px;
+      gap: 10px;
+      min-height: 0;
+    }
+
     .video-box {
-      width: 100%; aspect-ratio: 16 / 9; max-height: 62vh;
-      background: #000; border: 1px solid var(--border);
-      border-radius: 6px; overflow: hidden; position: relative;
-      display: flex; align-items: center; justify-content: center;
+      position: relative;
+      flex: 1;
+      background: #000;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 0;
     }
-    video { width: 100%; height: 100%; background: #000; object-fit: contain; }
-    .video-msg {
-      position: absolute; bottom: 8px; left: 8px; right: 8px;
-      background: rgba(0,0,0,.78); color: #fbbf24;
-      font-size: 11px; padding: 6px 10px; border-radius: 4px;
-      display: none;
+
+    video {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      background: #000;
     }
+
+    .player-bar {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
     .now-playing {
-      font-size: 16px; font-weight: 700; color: #fff;
-      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      font-size: 13px;
+      color: var(--muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 60%;
     }
-    .player-actions { margin-top: auto; display: flex; gap: 8px; flex-wrap: wrap; }
-    .pill-btn {
-      background: var(--btn-orange); border: none; color: #fff;
-      padding: 8px 14px; border-radius: 20px; font-size: 12px; font-weight: 700;
-      cursor: pointer; box-shadow: 0 2px 8px rgba(255,106,0,.3);
-    }
-    .pill-btn.secondary { background: #1e293b; box-shadow: none; border: 1px solid #334155; }
-    .pill-btn.blue { background: linear-gradient(180deg, #0ea5e9 0%, #0369a1 100%); box-shadow: none; }
 
-    /* Settings View */
-    .settings-view {
-      flex: 1; padding: 20px; overflow-y: auto;
-      background: radial-gradient(circle at 50% 0%, #1c1008 0%, var(--bg) 60%);
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
     }
-    .settings-title { text-align: center; font-size: 20px; font-weight: 700; margin-bottom: 18px; }
-    .settings-grid {
-      display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
-      gap: 12px; max-width: 960px; margin: 0 auto;
-    }
-    .set-card {
-      background: var(--card-orange);
-      border: 1px solid rgba(255,130,50,.4);
-      border-radius: 8px; padding: 14px 16px;
-      color: #fff; font-size: 13px; font-weight: 700;
-      display: flex; align-items: center; gap: 10px; cursor: pointer;
-    }
-    .set-card:hover { filter: brightness(1.15); }
 
-    /* Modal */
-    .modal-bg {
-      position: fixed; inset: 0; background: rgba(0,0,0,.82);
-      display: flex; align-items: center; justify-content: center;
-      padding: 14px; z-index: 50;
-    }
+    .modal-backdrop.open { display: flex; }
+
     .modal {
-      width: 100%; max-width: 560px; max-height: 92vh; overflow-y: auto;
-      background: var(--panel); border: 1px solid var(--border);
-      border-radius: 10px; padding: 16px;
-      display: flex; flex-direction: column; gap: 10px;
+      width: 100%;
+      max-width: 640px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      max-height: 90vh;
+      overflow-y: auto;
     }
-    .modal h3 { font-size: 16px; color: var(--accent); }
-    .tab-row { display: flex; gap: 8px; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
-    .tab-btn {
-      flex: 1; padding: 8px; border-radius: 6px; border: 1px solid #334155;
-      background: #0b1118; color: #cbd5e1; font-weight: 700; font-size: 12px; cursor: pointer;
-    }
-    .tab-btn.active { background: var(--btn-orange); border-color: transparent; color: #fff; }
-    .field-label { font-size: 11px; color: var(--muted); margin-bottom: 3px; display: block; }
-    .modal input, .modal textarea {
-      width: 100%; background: #070b11; border: 1px solid #334155;
-      color: #fff; border-radius: 6px; padding: 9px 10px; font-size: 13px; outline: none;
-    }
-    .modal input:focus, .modal textarea:focus { border-color: var(--accent); }
-    .modal textarea { min-height: 82px; font-family: monospace; direction: ltr; }
-    .modal-row { display: flex; gap: 8px; }
-    .modal-row > div { flex: 1; }
-    .modal-btns { display: flex; gap: 8px; justify-content: flex-end; margin-top: 4px; }
-    .pl-item {
-      display: flex; justify-content: space-between; align-items: center;
-      background: #0b1118; border: 1px solid var(--border); border-radius: 8px;
-      padding: 10px 12px; gap: 8px;
-    }
-    .pl-info { font-size: 13px; overflow: hidden; }
-    .pl-sub { font-size: 11px; color: var(--muted); }
-    .status-line { font-size: 12px; color: #38bdf8; min-height: 16px; }
 
-    @media (max-width: 780px) {
-      .canal-view { grid-template-columns: 140px 165px 1fr; }
-      .home-sidebar { width: 185px; }
-      .cat-item, .ch-item { font-size: 11px; padding: 7px 8px; }
-      .now-playing { font-size: 13px; }
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .tabs button.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .status {
+      font-size: 12px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      min-height: 34px;
+      display: flex;
+      align-items: center;
+    }
+    .status.ok { border-color: var(--ok); color: #86efac; }
+    .status.err { border-color: var(--err); color: #fca5a5; }
+
+    .row-end {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .small-note {
+      font-size: 11px;
+      color: var(--muted);
     }
   </style>
 </head>
 <body>
-<div class="app">
-
-  <!-- Top Bar -->
-  <div class="topbar hidden" id="topbar">
-    <button class="nav-item" onclick="showView('home')">Domicile</button>
-    <span class="nav-sep">|</span>
-    <button class="nav-item active" id="navLive" onclick="switchMode('live')">Canal</button>
-    <span class="nav-sep">|</span>
-    <button class="nav-item" id="navVod" onclick="switchMode('vod')">Films</button>
-    <span class="nav-sep">|</span>
-    <button class="nav-item" id="navSeries" onclick="switchMode('series')">Séries</button>
-    <span class="nav-sep">|</span>
-    <button class="nav-item" onclick="showView('settings')">Paramètres</button>
-    <div class="search-wrap">
-      <input id="searchBox" class="search-input" placeholder="Rechercher..." oninput="renderItems()" />
+  <header>
+    <div class="brand">
+      <span>MOH 8K IPTV</span>
+      <span class="badge">WebView</span>
     </div>
-    <div class="brand-mini">MOH 8K</div>
-  </div>
-
-  <!-- HOME VIEW -->
-  <div class="home-view" id="viewHome">
-    <div class="home-sidebar">
-      <div class="home-logo">MOH 8K IPTV</div>
-      <button class="home-btn" onclick="switchMode('live')"><span class="ico">📺</span> CANAL</button>
-      <button class="home-btn" onclick="switchMode('vod')"><span class="ico">🎬</span> FILMS</button>
-      <button class="home-btn" onclick="switchMode('series')"><span class="ico">🎞️</span> SÉRIES</button>
-      <button class="home-btn" onclick="openPlaylistsModal()"><span class="ico">📋</span> CHANGER DE LISTE</button>
-      <button class="home-btn" onclick="openAddModal()"><span class="ico">➕</span> AJOUTER LISTE</button>
-      <button class="home-btn" onclick="showFavorites()"><span class="ico">⭐</span> FAVORIS</button>
-      <button class="home-btn" onclick="reloadActivePlaylist()"><span class="ico">🔄</span> RECHARGER</button>
-      <button class="home-btn" onclick="showView('settings')"><span class="ico">⚙️</span> PARAMÈTRES</button>
+    <div class="top-actions">
+      <select id="playlistSelect" style="width: 190px;"></select>
+      <button class="primary" id="openAddBtn">+ إضافة قائمة</button>
+      <button id="reloadBtn">تحديث</button>
     </div>
-    <div class="home-main">
-      <div class="clock-box">
-        <div class="clock-time" id="clockTime">--:--</div>
-        <div class="clock-date" id="clockDate">---</div>
+  </header>
+
+  <main class="layout">
+    <section class="col">
+      <div class="col-header">
+        <div class="col-title">
+          <span>الأقسام</span>
+          <span id="catCount">0</span>
+        </div>
+        <select id="sectionMode">
+          <option value="live">قنوات مباشرة (LIVE)</option>
+          <option value="vod">أفلام (VOD)</option>
+          <option value="series">مسلسلات (SERIES)</option>
+          <option value="fav">المفضلة</option>
+        </select>
       </div>
-      <div class="home-footer">
-        <span id="statusSummary">Aucune liste active — cliquez sur AJOUTER LISTE</span>
-        <div class="home-pills">
-          <button class="pill-btn blue" onclick="openAddModal()">Xtream Login</button>
-          <button class="pill-btn secondary" onclick="openPlaylistsModal()">Mes Listes</button>
+      <div class="list" id="categoriesList"></div>
+    </section>
+
+    <section class="col">
+      <div class="col-header">
+        <div class="col-title">
+          <span>القنوات / المحتوى</span>
+          <span id="chCount">0</span>
+        </div>
+        <input id="searchInput" type="search" placeholder="بحث سريع..." />
+      </div>
+      <div class="list" id="channelsList"></div>
+    </section>
+
+    <section class="col">
+      <div class="player-wrap">
+        <div class="video-box">
+          <video id="videoPlayer" controls autoplay playsinline></video>
+        </div>
+        <div class="player-bar">
+          <div class="now-playing" id="nowPlaying">اختر قناة أو فيلماً للتشغيل المباشر</div>
+          <div class="top-actions">
+            <button id="copyUrlBtn">نسخ الرابط</button>
+            <button id="retryStreamBtn">إعادة تشغيل</button>
+          </div>
         </div>
       </div>
-    </div>
-  </div>
+    </section>
+  </main>
 
-  <!-- 3-COLUMN BROWSER VIEW -->
-  <div class="canal-view hidden" id="viewCanal">
-    <div class="col" id="catList"></div>
-    <div class="col col-items" id="chList"></div>
-    <div class="player-pane">
-      <div class="video-box">
-        <video id="video" controls autoplay playsinline></video>
-        <div class="video-msg" id="videoMsg"></div>
+  <div class="modal-backdrop" id="addModal">
+    <div class="modal">
+      <div class="col-title" style="font-size: 15px; color: var(--text);">
+        <span>إضافة قائمة تشغيل</span>
+        <button id="closeAddBtn">إغلاق</button>
       </div>
-      <div class="now-playing" id="nowPlaying">Sélectionnez une chaîne</div>
-      <div class="player-actions">
-        <button class="pill-btn" onclick="openInVlc()">Ouvrir dans VLC</button>
-        <button class="pill-btn" id="favBtn" onclick="toggleFav()">Ajouter aux Favoris</button>
-        <button class="pill-btn secondary" onclick="copyStreamUrl()">Copier le lien</button>
-        <button class="pill-btn secondary" onclick="openAddModal()">Ajouter / Importer</button>
+
+      <div class="tabs">
+        <button class="active" id="tabXtream">Xtream-Codes-API (مباشر)</button>
+        <button id="tabManual">M3U / JSON (يدوي)</button>
       </div>
-    </div>
-  </div>
 
-  <!-- SETTINGS VIEW -->
-  <div class="settings-view hidden" id="viewSettings">
-    <div class="settings-title">Paramètres</div>
-    <div class="settings-grid">
-      <button class="set-card" onclick="openAddModal()">➕ Ajouter une liste</button>
-      <button class="set-card" onclick="openPlaylistsModal()">📋 Changer de liste</button>
-      <button class="set-card" onclick="reloadActivePlaylist()">🔄 Recharger la liste</button>
-      <button class="set-card" onclick="toggleFormat()">🎞️ Format flux: <span id="fmtLabel">ts</span></button>
-      <button class="set-card" onclick="clearFavs()">🗑️ Effacer les favoris</button>
-      <button class="set-card" onclick="clearCurrentData()">⚠️ Supprimer les données</button>
-      <button class="set-card" onclick="switchMode('live')">📺 Retour aux chaînes</button>
-      <button class="set-card" onclick="showView('home')">🏠 Retour à l'accueil</button>
-    </div>
-  </div>
-
-</div>
-
-<!-- ADD PLAYLIST MODAL (Xtream Direct / Manual M3U-JSON) -->
-<div class="modal-bg hidden" id="addModal">
-  <div class="modal">
-    <h3>إضافة قائمة تشغيل (Xtream-Codes-API / M3U / JSON)</h3>
-    <div class="tab-row">
-      <button class="tab-btn active" id="tabXtream" onclick="setAddTab('xtream')">Xtream-Codes-API (مباشر)</button>
-      <button class="tab-btn" id="tabManual" onclick="setAddTab('manual')">M3U / JSON (يدوي)</button>
-    </div>
-
-    <!-- Xtream Direct Form -->
-    <div id="paneXtream" style="display:flex; flex-direction:column; gap:8px;">
-      <div class="modal-row">
+      <div id="xtreamForm" class="grid-2">
         <div>
-          <label class="field-label">Playlist Name</label>
-          <input id="xtName" placeholder="MOH 8K" value="MOH 8K" />
+          <label class="small-note">Playlist Name</label>
+          <input id="plName" value="MOH 8K" />
         </div>
         <div>
-          <label class="field-label">URL + PORT</label>
-          <input id="xtUrl" placeholder="http://server:port" value="http://fikoltv.ottc.pro:80" />
-        </div>
-      </div>
-      <div class="modal-row">
-        <div>
-          <label class="field-label">User Name</label>
-          <input id="xtUser" placeholder="username" />
+          <label class="small-note">URL + PORT</label>
+          <input id="plUrl" value="http://fikoltv.ottc.pro:80" />
         </div>
         <div>
-          <label class="field-label">Password</label>
-          <input id="xtPass" placeholder="password" />
+          <label class="small-note">User Name</label>
+          <input id="plUser" value="SHISQMMNIT" />
+        </div>
+        <div>
+          <label class="small-note">Password</label>
+          <input id="plPass" value="EQVRV2UVJ6" />
         </div>
       </div>
-      <div class="status-line" id="xtStatus"></div>
-      <div class="modal-btns">
-        <button class="pill-btn secondary" onclick="closeAddModal()">Annuler</button>
-        <button class="pill-btn blue" onclick="connectXtream()">إضافة قائمة تشغيل</button>
-      </div>
-    </div>
 
-    <!-- Manual M3U / JSON Form -->
-    <div id="paneManual" class="hidden" style="display:flex; flex-direction:column; gap:8px;">
-      <div class="modal-row">
-        <input id="mHost" value="fikoltv.ottc.pro" placeholder="Host" />
-        <input id="mPort" value="80" placeholder="Port" style="max-width:90px;" />
+      <div id="manualForm" style="display: none; flex-direction: column; gap: 8px;">
+        <input id="manualName" placeholder="اسم القائمة اليدوية" value="قائمة يدوية" />
+        <textarea id="manualContent" rows="8" placeholder="#EXTM3U&#10;#EXTINF:-1,قناة تجريبية&#10;https://example.com/stream.m3u8"></textarea>
       </div>
-      <div class="modal-row">
-        <input id="mUser" placeholder="Username (للـ JSON فقط)" />
-        <input id="mPass" placeholder="Password (للـ JSON فقط)" />
-      </div>
-      <textarea id="mText" placeholder="الصق هنا نص #EXTM3U أو JSON من get_live_streams"></textarea>
-      <textarea id="mCats" placeholder="اختياري: الصق هنا JSON من get_live_categories لربط أسماء الأقسام"></textarea>
-      <div class="modal-btns">
-        <button class="pill-btn secondary" onclick="closeAddModal()">Annuler</button>
-        <button class="pill-btn" onclick="parseManual()">Analyser et Sauvegarder</button>
+
+      <div class="status" id="modalStatus">جاهز للاتصال عبر Cloudflare Worker Proxy.</div>
+
+      <div class="row-end">
+        <button id="savePlaylistBtn" class="primary">حفظ وجلب القائمة</button>
       </div>
     </div>
   </div>
-</div>
 
-<!-- PLAYLISTS MANAGER MODAL -->
-<div class="modal-bg hidden" id="plModal">
-  <div class="modal">
-    <h3>Mes listes de lecture</h3>
-    <div id="plList" style="display:flex; flex-direction:column; gap:8px;"></div>
-    <div class="modal-btns">
-      <button class="pill-btn secondary" onclick="closePlaylistsModal()">Fermer</button>
-      <button class="pill-btn blue" onclick="closePlaylistsModal(); openAddModal();">➕ Nouvelle liste</button>
-    </div>
-  </div>
-</div>
+  <script>
+    const PROXY_BASE = "https://moh-iptv-auth.fcebomer333.workers.dev/?url=";
+    const STORAGE_KEY = "moh_8k_iptv_playlists_v1";
+    const FAV_KEY = "moh_8k_iptv_favs_v1";
 
-<script>
-  const KEY_PLAYLISTS = "moh8k_playlists_v3";
-  const KEY_ACTIVE_PL = "moh8k_active_pl_v3";
-  const KEY_FAVS = "moh8k_favs_v3";
-  const KEY_FMT = "moh8k_fmt_v3";
-  const KEY_CACHE_LIVE = "moh8k_cache_live_v3";
-  const KEY_CACHE_CATS = "moh8k_cache_cats_v3";
+    let state = {
+      playlists: [],
+      activeId: null,
+      mode: "live",
+      categories: [],
+      channels: [],
+      activeCategoryId: "ALL",
+      search: "",
+      currentUrl: "",
+      hls: null
+    };
 
-  let playlists = [];
-  let activePlId = null;
-  let favs = new Set();
-  let streamFmt = localStorage.getItem(KEY_FMT) || "ts";
+    const el = (id) => document.getElementById(id);
 
-  let data = { live: [], vod: [], series: [] };
-  let catMaps = { live: {}, vod: {}, series: {} };
-  let currentMode = "live";
-  let currentCat = "ALL";
-  let currentItem = null;
-  let activeExpiry = "";
-
-  function init() {
-    try { playlists = JSON.parse(localStorage.getItem(KEY_PLAYLISTS) || "[]"); } catch { playlists = []; }
-    activePlId = localStorage.getItem(KEY_ACTIVE_PL) || null;
-    try { favs = new Set(JSON.parse(localStorage.getItem(KEY_FAVS) || "[]")); } catch { favs = new Set(); }
-    try { data.live = JSON.parse(localStorage.getItem(KEY_CACHE_LIVE) || "[]"); } catch { data.live = []; }
-    try { catMaps.live = JSON.parse(localStorage.getItem(KEY_CACHE_CATS) || "{}"); } catch { catMaps.live = {}; }
-
-    document.getElementById("fmtLabel").textContent = streamFmt;
-    updateClock();
-    setInterval(updateClock, 30000);
-    updateSummary();
-    renderCategories();
-    renderItems();
-  }
-
-  function updateClock() {
-    const d = new Date();
-    document.getElementById("clockTime").textContent = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-    document.getElementById("clockDate").textContent = d.toLocaleDateString("fr-FR", { day: "2-digit", month: "long", year: "numeric" });
-  }
-
-  function updateSummary() {
-    const pl = playlists.find(p => p.id === activePlId);
-    const expTxt = activeExpiry ? ` • Expire: ${activeExpiry}` : "";
-    document.getElementById("statusSummary").textContent = data.live.length
-      ? `${pl ? pl.name : "Liste"} — ${data.live.length} chaînes • ${data.vod.length} films • ${data.series.length} séries • ${favs.size} favoris${expTxt}`
-      : "Aucune liste chargée — cliquez sur AJOUTER LISTE";
-  }
-
-  function showView(name) {
-    document.getElementById("viewHome").classList.toggle("hidden", name !== "home");
-    document.getElementById("viewCanal").classList.toggle("hidden", name !== "canal");
-    document.getElementById("viewSettings").classList.toggle("hidden", name !== "settings");
-    document.getElementById("topbar").classList.toggle("hidden", name === "home");
-  }
-
-  function switchMode(mode) {
-    currentMode = mode;
-    currentCat = "ALL";
-    document.getElementById("navLive").classList.toggle("active", mode === "live");
-    document.getElementById("navVod").classList.toggle("active", mode === "vod");
-    document.getElementById("navSeries").classList.toggle("active", mode === "series");
-    renderCategories();
-    renderItems();
-    showView("canal");
-  }
-
-  function showFavorites() {
-    currentMode = "live";
-    currentCat = "FAV";
-    renderCategories();
-    renderItems();
-    showView("canal");
-  }
-
-  function openAddModal() { document.getElementById("addModal").classList.remove("hidden"); }
-  function closeAddModal() { document.getElementById("addModal").classList.add("hidden"); }
-  function setAddTab(tab) {
-    document.getElementById("tabXtream").classList.toggle("active", tab === "xtream");
-    document.getElementById("tabManual").classList.toggle("active", tab === "manual");
-    document.getElementById("paneXtream").classList.toggle("hidden", tab !== "xtream");
-    document.getElementById("paneManual").classList.toggle("hidden", tab !== "manual");
-  }
-
-  function openPlaylistsModal() {
-    const el = document.getElementById("plList");
-    el.innerHTML = playlists.length ? playlists.map(p => `
-      <div class="pl-item">
-        <div class="pl-info">
-          <strong>${escapeHtml(p.name)}</strong> ${p.id === activePlId ? '<span style="color:#22c55e;">● Actif</span>' : ""}
-          <div class="pl-sub">${escapeHtml(p.url)} — ${escapeHtml(p.user)}</div>
-        </div>
-        <div style="display:flex; gap:6px;">
-          <button class="pill-btn blue" onclick="activatePlaylist('${p.id}')">Ouvrir</button>
-          <button class="pill-btn secondary" onclick="deletePlaylist('${p.id}')">✕</button>
-        </div>
-      </div>
-    `).join("") : `<div style="color:#94a3b8;font-size:12px;">Aucune liste enregistrée.</div>`;
-    document.getElementById("plModal").classList.remove("hidden");
-  }
-  function closePlaylistsModal() { document.getElementById("plModal").classList.add("hidden"); }
-
-  async function connectXtream() {
-    const name = document.getElementById("xtName").value.trim() || "MOH 8K";
-    const baseUrl = document.getElementById("xtUrl").value.trim().replace(/\/+$/, "");
-    const user = document.getElementById("xtUser").value.trim();
-    const pass = document.getElementById("xtPass").value.trim();
-    const st = document.getElementById("xtStatus");
-
-    if (!baseUrl || !user || !pass) return alert("Remplissez URL + PORT, User Name et Password.");
-    if (!/^https?:\/\//i.test(baseUrl)) return alert("L'URL doit commencer par http:// ou https://");
-
-    const pl = { id: "pl_" + Date.now(), name, url: baseUrl, user, pass };
-    st.textContent = "Connexion au serveur...";
-
-    const ok = await loadXtreamPlaylist(pl, st);
-    if (ok) {
-      playlists.unshift(pl);
-      activePlId = pl.id;
-      localStorage.setItem(KEY_PLAYLISTS, JSON.stringify(playlists));
-      localStorage.setItem(KEY_ACTIVE_PL, activePlId);
-      closeAddModal();
-      switchMode("live");
+    function loadStorage() {
+      try { state.playlists = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"); } catch { state.playlists = []; }
+      try { state.favs = JSON.parse(localStorage.getItem(FAV_KEY) || "[]"); } catch { state.favs = []; }
     }
-  }
 
-  async function activatePlaylist(id) {
-    const pl = playlists.find(p => p.id === id);
-    if (!pl) return;
-    activePlId = id;
-    localStorage.setItem(KEY_ACTIVE_PL, activePlId);
-    closePlaylistsModal();
-    openAddModal();
-    document.getElementById("xtStatus").textContent = `Chargement de ${pl.name}...`;
-    const ok = await loadXtreamPlaylist(pl, document.getElementById("xtStatus"));
-    if (ok) { closeAddModal(); switchMode("live"); }
-  }
+    function saveStorage() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state.playlists));
+      localStorage.setItem(FAV_KEY, JSON.stringify(state.favs || []));
+    }
 
-  function deletePlaylist(id) {
-    playlists = playlists.filter(p => p.id !== id);
-    localStorage.setItem(KEY_PLAYLISTS, JSON.stringify(playlists));
-    if (activePlId === id) { activePlId = null; localStorage.removeItem(KEY_ACTIVE_PL); }
-    openPlaylistsModal();
-  }
+    function setStatus(msg, type = "") {
+      const s = el("modalStatus");
+      s.textContent = msg;
+      s.className = "status " + type;
+    }
 
-  async function reloadActivePlaylist() {
-    const pl = playlists.find(p => p.id === activePlId);
-    if (!pl) return openAddModal();
-    openAddModal();
-    const st = document.getElementById("xtStatus");
-    const ok = await loadXtreamPlaylist(pl, st);
-    if (ok) { closeAddModal(); switchMode("live"); }
-  }
+    function renderPlaylistSelect() {
+      const sel = el("playlistSelect");
+      sel.innerHTML = "";
+      if (!state.playlists.length) {
+        const opt = document.createElement("option");
+        opt.textContent = "لا توجد قوائم";
+        sel.appendChild(opt);
+        return;
+      }
+      for (const pl of state.playlists) {
+        const opt = document.createElement("option");
+        opt.value = pl.id;
+        opt.textContent = pl.name;
+        if (pl.id === state.activeId) opt.selected = true;
+        sel.appendChild(opt);
+      }
+    }
 
-  async function loadXtreamPlaylist(pl, statusEl) {
-    const api = (action) => `${pl.url}/player_api.php?username=${encodeURIComponent(pl.user)}&password=${encodeURIComponent(pl.pass)}${action ? "&action=" + action : ""}`;
-    try {
-      if (statusEl) statusEl.textContent = "Vérification du compte...";
-      const authRes = await fetch(api(""));
-      if (!authRes.ok) throw new Error(`HTTP ${authRes.status}`);
-      const auth = await authRes.json();
-      if (auth?.user_info?.exp_date) {
-        const exp = new Date(Number(auth.user_info.exp_date) * 1000);
-        activeExpiry = exp.toLocaleDateString("fr-FR");
-      } else {
-        activeExpiry = "Unlimited";
+    function renderCategories() {
+      const box = el("categoriesList");
+      box.innerHTML = "";
+      const cats = [{ category_id: "ALL", category_name: "الكل" }, ...state.categories];
+      el("catCount").textContent = String(state.categories.length);
+
+      for (const c of cats) {
+        const div = document.createElement("div");
+        div.className = "item" + (state.activeCategoryId === String(c.category_id) ? " active" : "");
+        div.textContent = c.category_name || "بدون اسم";
+        div.onclick = () => {
+          state.activeCategoryId = String(c.category_id);
+          renderCategories();
+          renderChannels();
+        };
+        box.appendChild(div);
+      }
+    }
+
+    function renderChannels() {
+      const box = el("channelsList");
+      box.innerHTML = "";
+      const q = state.search.trim().toLowerCase();
+
+      let list = state.channels;
+      if (state.mode === "fav") {
+        list = list.filter((ch) => (state.favs || []).includes(ch.url));
+      } else if (state.activeCategoryId !== "ALL") {
+        list = list.filter((ch) => String(ch.category_id) === state.activeCategoryId);
+      }
+      if (q) {
+        list = list.filter((ch) => (ch.name || "").toLowerCase().includes(q));
       }
 
-      if (statusEl) statusEl.textContent = "Chargement des catégories et chaînes...";
-      const [liveCats, liveStreams, vodCats, vodStreams, serCats, serStreams] = await Promise.all([
-        fetch(api("get_live_categories")).then(r => r.json()).catch(() => []),
-        fetch(api("get_live_streams")).then(r => r.json()).catch(() => []),
-        fetch(api("get_vod_categories")).then(r => r.json()).catch(() => []),
-        fetch(api("get_vod_streams")).then(r => r.json()).catch(() => []),
-        fetch(api("get_series_categories")).then(r => r.json()).catch(() => []),
-        fetch(api("get_series")).then(r => r.json()).catch(() => [])
+      el("chCount").textContent = String(list.length);
+
+      for (const ch of list) {
+        const div = document.createElement("div");
+        div.className = "item" + (state.currentUrl === ch.url ? " active" : "");
+
+        const title = document.createElement("span");
+        title.textContent = ch.name || "قناة";
+        title.style.overflow = "hidden";
+        title.style.textOverflow = "ellipsis";
+        title.style.whiteSpace = "nowrap";
+
+        const fav = document.createElement("button");
+        const isFav = (state.favs || []).includes(ch.url);
+        fav.className = "fav-btn" + (isFav ? " active" : "");
+        fav.textContent = isFav ? "★" : "☆";
+        fav.onclick = (e) => {
+          e.stopPropagation();
+          const arr = new Set(state.favs || []);
+          if (arr.has(ch.url)) arr.delete(ch.url); else arr.add(ch.url);
+          state.favs = [...arr];
+          saveStorage();
+          renderChannels();
+        };
+
+        div.appendChild(title);
+        div.appendChild(fav);
+        div.onclick = () => playStream(ch.name, ch.url);
+        box.appendChild(div);
+      }
+    }
+
+    function playStream(name, url) {
+      if (!url) return;
+      state.currentUrl = url;
+      renderChannels();
+      el("nowPlaying").textContent = `${name} — ${url}`;
+
+      const video = el("videoPlayer");
+      if (state.hls) {
+        state.hls.destroy();
+        state.hls = null;
+      }
+
+      const isHls = /\.m3u8($|\?)/i.test(url);
+      if (isHls && window.Hls && window.Hls.isSupported()) {
+        const hls = new window.Hls({ enableWorker: true, lowLatencyMode: true });
+        state.hls = hls;
+        hls.loadSource(url);
+        hls.attachMedia(video);
+        hls.on(window.Hls.Events.MANIFEST_PARSED, () => video.play().catch(() => {}));
+      } else {
+        video.src = url;
+        video.play().catch(() => {});
+      }
+    }
+
+    function parseManualContent(raw) {
+      const trimmed = raw.trim();
+      if (trimmed.startsWith("[") || trimmed.startsWith("{")) {
+        const data = JSON.parse(trimmed);
+        const arr = Array.isArray(data) ? data : (data.channels || []);
+        return arr.map((x, i) => ({
+          name: x.name || `قناة ${i + 1}`,
+          category_id: x.category_id || "MANUAL",
+          url: x.url || x.stream_url || ""
+        })).filter((x) => x.url);
+      }
+
+      const lines = trimmed.split(/\r?\n/);
+      const items = [];
+      let currentName = "";
+      for (const line of lines) {
+        const l = line.trim();
+        if (!l) continue;
+        if (l.startsWith("#EXTINF:")) {
+          const idx = l.lastIndexOf(",");
+          currentName = idx >= 0 ? l.slice(idx + 1).trim() : "قناة";
+        } else if (!l.startsWith("#")) {
+          items.push({ name: currentName || "قناة", category_id: "M3U", url: l });
+          currentName = "";
+        }
+      }
+      return items;
+    }
+
+    async function fetchJsonViaProxy(url) {
+      const proxied = `${PROXY_BASE}${encodeURIComponent(url)}`;
+      const res = await fetch(proxied);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return await res.json();
+    }
+
+    async function loadXtreamPlaylist(pl, statusFn = setStatus) {
+      const base = pl.url.replace(/\/+$/, "");
+      const auth = `username=${encodeURIComponent(pl.user)}&password=${encodeURIComponent(pl.pass)}`;
+      const api = (action) => `${base}/player_api.php?${auth}${action ? "&action=" + action : ""}`;
+
+      statusFn("جاري التحقق من الحساب عبر Worker...", "");
+      const info = await fetchJsonViaProxy(api(""));
+      if (info?.user_info?.auth === 0) {
+        throw new Error("بيانات الدخول غير صحيحة");
+      }
+
+      let catAction = "get_live_categories";
+      let streamAction = "get_live_streams";
+      let ext = "m3u8";
+      let kind = "live";
+
+      if (state.mode === "vod") {
+        catAction = "get_vod_categories";
+        streamAction = "get_vod_streams";
+        ext = "mp4";
+        kind = "movie";
+      } else if (state.mode === "series") {
+        catAction = "get_series_categories";
+        streamAction = "get_series";
+        ext = "mp4";
+        kind = "series";
+      }
+
+      statusFn("جاري جلب الأقسام والقنوات...", "");
+      const [cats, streams] = await Promise.all([
+        fetchJsonViaProxy(api(catAction)).catch(() => []),
+        fetchJsonViaProxy(api(streamAction)).catch(() => [])
       ]);
 
-      catMaps.live = toCatMap(liveCats);
-      catMaps.vod = toCatMap(vodCats);
-      catMaps.series = toCatMap(serCats);
+      state.categories = Array.isArray(cats) ? cats : [];
+      state.channels = (Array.isArray(streams) ? streams : []).map((s) => {
+        const id = s.stream_id || s.series_id;
+        const container = s.container_extension || ext;
+        const url = kind === "series"
+          ? ""
+          : `${base}/${kind}/${encodeURIComponent(pl.user)}/${encodeURIComponent(pl.pass)}/${id}.${container}`;
+        return {
+          name: s.name || s.title || `عنصر ${id}`,
+          category_id: s.category_id || "ALL",
+          url
+        };
+      });
 
-      data.live = (Array.isArray(liveStreams) ? liveStreams : []).map(it => ({
-        id: "live_" + it.stream_id,
-        name: String(it.name || "Channel").trim(),
-        cat: catMaps.live[String(it.category_id)] || String(it.category_id || "Live"),
-        url: `${pl.url}/live/${pl.user}/${pl.pass}/${it.stream_id}.${streamFmt}`
-      }));
+      state.activeCategoryId = "ALL";
+      renderCategories();
+      renderChannels();
+      statusFn(`تم الجلب: ${state.channels.length} عنصر`, "ok");
+    }
 
-      data.vod = (Array.isArray(vodStreams) ? vodStreams : []).map(it => ({
-        id: "vod_" + it.stream_id,
-        name: String(it.name || "Film").trim(),
-        cat: catMaps.vod[String(it.category_id)] || String(it.category_id || "Films"),
-        url: `${pl.url}/movie/${pl.user}/${pl.pass}/${it.stream_id}.${it.container_extension || "mp4"}`
-      }));
+    async function loadActivePlaylist() {
+      const pl = state.playlists.find((p) => p.id === state.activeId);
+      if (!pl) return;
 
-      data.series = (Array.isArray(serStreams) ? serStreams : []).map(it => ({
-        id: "ser_" + it.series_id,
-        name: String(it.name || "Série").trim(),
-        cat: catMaps.series[String(it.category_id)] || String(it.category_id || "Séries"),
-        url: ""
-      }));
+      if (pl.type === "manual") {
+        state.categories = [{ category_id: "M3U", category_name: "قائمة يدوية" }];
+        state.channels = parseManualContent(pl.content || "");
+        state.activeCategoryId = "ALL";
+        renderCategories();
+        renderChannels();
+        return;
+      }
 
       try {
-        localStorage.setItem(KEY_CACHE_LIVE, JSON.stringify(data.live));
-        localStorage.setItem(KEY_CACHE_CATS, JSON.stringify(catMaps.live));
-      } catch {}
-
-      updateSummary();
-      if (statusEl) statusEl.textContent = `Succès: ${data.live.length} chaînes chargées !`;
-      return true;
-    } catch (err) {
-      if (statusEl) {
-        statusEl.textContent = "خطأ: منع المتصفح الاتصال المباشر (CORS أو HTTP داخل HTTPS). جرّب تبويب M3U / JSON اليدوي أو افتح الملف محلياً.";
+        await loadXtreamPlaylist(pl, (m, t) => {
+          if (t === "err") el("nowPlaying").textContent = "خطأ: " + m;
+        });
+      } catch (err) {
+        el("nowPlaying").textContent = "تعذر الجلب عبر البروكسي: " + err.message;
       }
-      return false;
     }
-  }
 
-  function toCatMap(arr) {
-    const m = {};
-    if (!Array.isArray(arr)) return m;
-    for (const c of arr) {
-      if (c && c.category_id != null) m[String(c.category_id)] = String(c.category_name || c.category_id).trim();
-    }
-    return m;
-  }
+    el("openAddBtn").onclick = () => {
+      setStatus("جاهز للاتصال عبر Cloudflare Worker Proxy.", "");
+      el("addModal").classList.add("open");
+    };
+    el("closeAddBtn").onclick = () => el("addModal").classList.remove("open");
 
-  function parseManual() {
-    try {
-      const raw = document.getElementById("mText").value.trim();
-      const rawCats = document.getElementById("mCats").value.trim();
-      if (!raw) return alert("الصق نص القنوات أولاً.");
+    let addMode = "xtream";
+    el("tabXtream").onclick = () => {
+      addMode = "xtream";
+      el("tabXtream").classList.add("active");
+      el("tabManual").classList.remove("active");
+      el("xtreamForm").style.display = "grid";
+      el("manualForm").style.display = "none";
+    };
+    el("tabManual").onclick = () => {
+      addMode = "manual";
+      el("tabManual").classList.add("active");
+      el("tabXtream").classList.remove("active");
+      el("xtreamForm").style.display = "none";
+      el("manualForm").style.display = "flex";
+    };
 
-      if (rawCats.startsWith("[")) {
-        catMaps.live = toCatMap(JSON.parse(rawCats));
-        localStorage.setItem(KEY_CACHE_CATS, JSON.stringify(catMaps.live));
-      }
-
-      let list = [];
-      if (raw.startsWith("[")) {
-        const host = document.getElementById("mHost").value.trim().replace(/^https?:\/\//, "").replace(/\/+$/, "");
-        const port = document.getElementById("mPort").value.trim() || "80";
-        const user = document.getElementById("mUser").value.trim();
-        const pass = document.getElementById("mPass").value.trim();
-        if (!host || !user || !pass) return alert("أدخل Host و Username و Password.");
-        for (const it of JSON.parse(raw)) {
-          if (!it || it.stream_id == null) continue;
-          const cid = String(it.category_id ?? "Live");
-          list.push({
-            id: "live_" + it.stream_id,
-            name: String(it.name || "Channel").trim(),
-            cat: catMaps.live[cid] || cid,
-            url: `http://${host}:${port}/live/${user}/${pass}/${it.stream_id}.${streamFmt}`
-          });
+    el("savePlaylistBtn").onclick = async () => {
+      try {
+        let pl;
+        if (addMode === "xtream") {
+          pl = {
+            id: "pl_" + Date.now(),
+            type: "xtream",
+            name: el("plName").value.trim() || "MOH 8K",
+            url: el("plUrl").value.trim(),
+            user: el("plUser").value.trim(),
+            pass: el("plPass").value.trim()
+          };
+          state.playlists.push(pl);
+          state.activeId = pl.id;
+          saveStorage();
+          renderPlaylistSelect();
+          await loadXtreamPlaylist(pl);
+        } else {
+          pl = {
+            id: "pl_" + Date.now(),
+            type: "manual",
+            name: el("manualName").value.trim() || "قائمة يدوية",
+            content: el("manualContent").value
+          };
+          state.playlists.push(pl);
+          state.activeId = pl.id;
+          saveStorage();
+          renderPlaylistSelect();
+          await loadActivePlaylist();
+          setStatus("تم حفظ القائمة اليدوية.", "ok");
         }
-      } else {
-        const lines = raw.split(/\r?\n/);
-        let meta = null;
-        for (const l of lines) {
-          const line = l.trim();
-          if (!line) continue;
-          if (line.startsWith("#EXTINF")) {
-            const name = line.includes(",") ? line.split(",").pop().trim() : "Channel";
-            const mg = line.match(/group-title="([^"]*)"/i);
-            const g = mg && mg[1] ? mg[1].trim() : "Live";
-            meta = { name, cat: catMaps.live[g] || g };
-          } else if (!line.startsWith("#") && meta) {
-            list.push({ id: line, name: meta.name, cat: meta.cat, url: line });
-            meta = null;
-          }
-        }
+        setTimeout(() => el("addModal").classList.remove("open"), 600);
+      } catch (err) {
+        setStatus("فشل: " + err.message, "err");
       }
+    };
 
-      if (!list.length) return alert("لم يتم العثور على قنوات.");
-      data.live = list;
-      try { localStorage.setItem(KEY_CACHE_LIVE, JSON.stringify(data.live)); } catch {}
-      closeAddModal();
-      updateSummary();
-      switchMode("live");
-    } catch (e) {
-      alert("خطأ في التحليل: " + e.message);
-    }
-  }
+    el("playlistSelect").onchange = (e) => {
+      state.activeId = e.target.value;
+      loadActivePlaylist();
+    };
 
-  function renderCategories() {
-    const list = data[currentMode] || [];
-    const map = new Map();
-    for (const item of list) map.set(item.cat, (map.get(item.cat) || 0) + 1);
-    let html = `
-      <div class="cat-item ${currentCat === 'ALL' ? 'active' : ''}" onclick="selectCat('ALL')">
-        <span>TOUTES</span><span class="cat-count">${list.length}</span>
-      </div>
-      <div class="cat-item ${currentCat === 'FAV' ? 'active' : ''}" onclick="selectCat('FAV')">
-        <span>★ FAVORIS</span><span class="cat-count">${favs.size}</span>
-      </div>`;
-    for (const [cat, count] of map.entries()) {
-      html += `<div class="cat-item ${currentCat === cat ? 'active' : ''}" onclick="selectCat(${JSON.stringify(cat)})">
-        <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(cat)}</span>
-        <span class="cat-count">${count}</span>
-      </div>`;
-    }
-    document.getElementById("catList").innerHTML = html;
-  }
+    el("sectionMode").onchange = (e) => {
+      state.mode = e.target.value;
+      loadActivePlaylist();
+    };
 
-  function selectCat(cat) { currentCat = cat; renderCategories(); renderItems(); }
+    el("searchInput").oninput = (e) => {
+      state.search = e.target.value;
+      renderChannels();
+    };
 
-  function renderItems() {
-    const q = document.getElementById("searchBox").value.trim().toLowerCase();
-    const list = (data[currentMode] || []).filter(c => {
-      if (currentCat === "FAV" && !favs.has(c.id)) return false;
-      if (currentCat !== "ALL" && currentCat !== "FAV" && c.cat !== currentCat) return false;
-      if (q && !c.name.toLowerCase().includes(q)) return false;
-      return true;
-    }).slice(0, 500);
+    el("reloadBtn").onclick = () => loadActivePlaylist();
 
-    document.getElementById("chList").innerHTML = list.map((c, idx) => `
-      <div class="ch-item ${currentItem && currentItem.id === c.id ? 'active' : ''}" onclick='playItem(${JSON.stringify(c)})'>
-        <div class="ch-left">
-          <span class="ch-num">${idx + 1}</span>
-          <span class="ch-name">${favs.has(c.id) ? "★ " : ""}${escapeHtml(c.name)}</span>
-        </div>
-      </div>
-    `).join("") || `<div style="padding:12px;color:#64748b;font-size:12px;">Aucun élément</div>`;
-  }
+    el("copyUrlBtn").onclick = async () => {
+      if (!state.currentUrl) return;
+      try { await navigator.clipboard.writeText(state.currentUrl); } catch {}
+    };
 
-  function playItem(item) {
-    currentItem = item;
-    document.getElementById("nowPlaying").textContent = item.name;
-    document.getElementById("favBtn").textContent = favs.has(item.id) ? "Retirer des Favoris" : "Ajouter aux Favoris";
-    const video = document.getElementById("video");
-    const msg = document.getElementById("videoMsg");
-    msg.style.display = "none";
+    el("retryStreamBtn").onclick = () => {
+      if (state.currentUrl) playStream(el("nowPlaying").textContent, state.currentUrl);
+    };
 
-    if (!item.url) {
-      video.removeAttribute("src");
-      msg.textContent = "Ce contenu (Série) nécessite le chargement des épisodes.";
-      msg.style.display = "block";
-      renderItems();
-      return;
+    loadStorage();
+    if (!state.playlists.length) {
+      const defaultPl = {
+        id: "default_moh_8k",
+        type: "xtream",
+        name: "MOH 8K",
+        url: "http://fikoltv.ottc.pro:80",
+        user: "SHISQMMNIT",
+        pass: "EQVRV2UVJ6"
+      };
+      state.playlists.push(defaultPl);
+      state.activeId = defaultPl.id;
+      saveStorage();
+    } else {
+      state.activeId = state.playlists[0].id;
     }
 
-    video.src = item.url;
-    video.play().catch(() => {
-      msg.textContent = "Flux non lisible dans WebView — cliquez sur 'Ouvrir dans VLC' ou 'Copier le lien'.";
-      msg.style.display = "block";
-    });
-    renderItems();
-  }
-
-  function openInVlc() {
-    if (!currentItem || !currentItem.url) return;
-    const isHttps = /^https:\/\//i.test(currentItem.url);
-    const clean = currentItem.url.replace(/^https?:\/\//i, "");
-    window.location.href = `intent://${clean}#Intent;scheme=${isHttps ? "https" : "http"};package=org.videolan.vlc;end`;
-  }
-
-  function toggleFav() {
-    if (!currentItem) return;
-    if (favs.has(currentItem.id)) favs.delete(currentItem.id);
-    else favs.add(currentItem.id);
-    localStorage.setItem(KEY_FAVS, JSON.stringify([...favs]));
-    document.getElementById("favBtn").textContent = favs.has(currentItem.id) ? "Retirer des Favoris" : "Ajouter aux Favoris";
-    updateSummary(); renderCategories(); renderItems();
-  }
-
-  function copyStreamUrl() {
-    if (!currentItem || !currentItem.url) return;
-    navigator.clipboard.writeText(currentItem.url);
-    alert("Lien copié !");
-  }
-
-  function toggleFormat() {
-    streamFmt = streamFmt === "ts" ? "m3u8" : "ts";
-    localStorage.setItem(KEY_FMT, streamFmt);
-    document.getElementById("fmtLabel").textContent = streamFmt;
-    alert("Format défini sur: " + streamFmt + " (s'applique au prochain rechargement)");
-  }
-
-  function clearFavs() {
-    favs.clear();
-    localStorage.setItem(KEY_FAVS, "[]");
-    updateSummary(); renderCategories(); renderItems();
-    alert("Favoris effacés.");
-  }
-
-  function clearCurrentData() {
-    if (!confirm("Supprimer les chaînes en cache ?")) return;
-    data = { live: [], vod: [], series: [] };
-    localStorage.removeItem(KEY_CACHE_LIVE);
-    localStorage.removeItem(KEY_CACHE_CATS);
-    currentItem = null;
-    updateSummary(); renderCategories(); renderItems();
-    alert("Données supprimées.");
-  }
-
-  function escapeHtml(s) {
-    return String(s).replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
-  }
-
-  init();
-</script>
+    renderPlaylistSelect();
+    loadActivePlaylist();
+  </script>
 </body>
 </html>
