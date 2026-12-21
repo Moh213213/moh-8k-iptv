@@ -1,0 +1,12 @@
+{
+  "name": "MOH 8K IPTV",
+  "short_name": "MOH 8K",
+  "description": "MOH 8K IPTV Vivo Edition web player with Xtream Codes and HLS support",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#07090f",
+  "theme_color": "#ff6a00",
+  "icons": []
+}
